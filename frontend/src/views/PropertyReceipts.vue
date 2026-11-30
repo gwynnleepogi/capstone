@@ -1428,7 +1428,7 @@ export default {
             .header h2 { margin: 1px 0; font-size: 10px; color: #000; font-weight: normal; }
             .header p { margin: 1px 0; font-size: 10px; }
             .appendix { text-align: right; margin-top: 4px; font-size: 9px; font-weight: bold; }
-            .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; }
+            .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0.5px solid #000; }
             .receipt-title span { color: #000; }
             .receipt-info { display: grid; grid-template-columns: 1fr 1fr; margin: 0; font-size: 10px; font-weight: normal; }
             .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 6px; min-height: 28px; }
@@ -1438,8 +1438,7 @@ export default {
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
             .main-table th { background: #fff; color: #000; text-align: center; font-size: 9px; font-weight: bold; border-bottom: 0.5px solid #000; }
             .main-table td { height: 35px; font-size: 9px; }
-            .main-table tbody tr:first-child td { border-bottom: 0.5px solid #000; }
-            .sn { width: 6%; text-align: center; }
+                        .sn { width: 6%; text-align: center; }
             .qty { width: 5%; text-align: center; }
             .article { width: 30%; }
             .property { width: 15%; text-align: center; }
