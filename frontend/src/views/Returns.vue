@@ -892,6 +892,10 @@ export default {
       const selectedEmployee = this.personnel.find(
         person => String(person.id) === String(this.form.returned_by)
       )
+
+      // Do not show any returnable properties until an employee is selected.
+      if (!selectedEmployee) return []
+
       const seenProperties = new Set()
 
       return this.receipts.filter(receipt => {
