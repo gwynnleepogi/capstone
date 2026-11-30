@@ -158,7 +158,7 @@
                   input-id="assignedReceiptSearch"
                 />
                 <small class="text-muted">
-                  Properties added with an accountable employee are automatically eligible for an acquisition receipt.
+                  Only issued properties assigned to an accountable employee and not marked Unserviceable are eligible.
                   <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="getItems">Refresh list</button>
                 </small>
               </div>
@@ -675,6 +675,7 @@ export default {
 
       return this.items.filter(item =>
         String(item.status || '').trim().toLowerCase() === 'issued' &&
+        String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
         String(item.accountable_employee || '').trim() &&
         !receiptedItemIds.has(String(item.id))
       )
