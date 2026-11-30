@@ -101,7 +101,6 @@
               <th>Description</th>
               <th style="width: 160px; min-width: 160px; white-space: nowrap;">Movement</th>
               <th style="width: 120px; min-width: 120px; white-space: nowrap;">Quantity</th>
-              <th>Reference</th>
               <th>Recipient / Source</th>
             </tr>
           </thead>
@@ -117,12 +116,11 @@
                 </span>
               </td>
               <td class="quantity-cell" style="width: 120px; min-width: 120px; white-space: nowrap;">{{ item.quantity }}</td>
-              <td>{{ item.reference || 'N/A' }}</td>
               <td>{{ item.person || 'N/A' }}</td>
             </tr>
 
             <tr v-if="filteredMovements.length === 0">
-              <td colspan="7" class="empty-message">
+              <td colspan="6" class="empty-message">
                 No inventory movements found for the selected filters.
               </td>
             </tr>
