@@ -132,43 +132,7 @@
                 <div class="form-control bg-light" aria-readonly="true">Acquisition</div>
                 <small class="text-muted">Transfer receipts are generated from approved Property Transfer Requests. Returned properties remain Unserviceable and cannot be reissued.</small>
               </div>
-              <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
-                <label class="form-label">Receipt Type</label>
-                <select class="form-select" v-model="form.receipt_type" @change="form.item_ids = []" required>
-                  <option value="">Select receipt type</option>
-                  <option value="PAR">PAR</option>
-                  <option value="ICS">ICS</option>
-                </select>
-                <small class="text-muted">Choose the receipt type before selecting properties. PAR is for items costing ₱50,000 or more; ICS is for items below ₱50,000.</small>
-              </div>
-              <div v-else-if="editing" class="mb-3">
-                <label class="form-label">Receipt Type</label>
-                <div class="form-control bg-light" aria-readonly="true">{{ form.receipt_type }}</div>
-              </div>
-              <!-- RECEIPT NUMBER -->
-              <div class="mb-3">
-                <label class="form-label">Receipt Number</label>
-                <div class="form-control bg-light" aria-readonly="true">
-                  {{ editing ? form.receipt_number : nextReceiptNumber }}
-                </div>
-              </div>
-              <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
-                <label class="form-label">Employee</label>
-                <select class="form-select mb-3" v-model="form.employee_name" @change="form.item_ids = []" required>
-                  <option value="">Select employee first</option>
-                  <option v-for="name in assignedEmployeeNames" :key="name" :value="name">{{ name }}</option>
-                </select>
-                <label class="form-label">Select Properties to Include</label>
-                <div class="border rounded p-2" style="max-height:260px;overflow-y:auto">
-                  <label v-for="item in receiptTypeItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
-                    <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids">
-                    <span><strong>{{ item.property_number || 'No property number' }}</strong> — {{ item.description || 'Unnamed property' }}<small class="d-block text-muted">₱{{ formatAmount(item.cost) }}</small></span>
-                  </label>
-                  <div v-if="!form.employee_name || !form.receipt_type || !receiptTypeItems.length" class="text-muted p-2">Choose an employee and receipt type to view eligible properties.</div>
-                </div>
-                <small class="text-muted d-block mt-2">Selected properties will share one receipt number and print as multiple rows.</small>
-                <button type="button" class="btn btn-link btn-sm p-0 mt-1" @click="getItems">Refresh list</button>
-              </div>
+              <!-- EMPLOYEE FIRST -->
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Employee</label>
                 <select class="form-select" v-model="form.employee_name" @change="form.item_ids = []" required>
@@ -176,6 +140,8 @@
                   <option v-for="name in assignedEmployeeNames" :key="name" :value="name">{{ name }}</option>
                 </select>
               </div>
+
+              <!-- RECEIPT TYPE SECOND -->
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Receipt Type</label>
                 <select class="form-select" v-model="form.receipt_type" @change="form.item_ids = []" required>
@@ -189,12 +155,16 @@
                 <label class="form-label">Receipt Type</label>
                 <div class="form-control bg-light" aria-readonly="true">{{ form.receipt_type }}</div>
               </div>
+
+              <!-- ONE RECEIPT NUMBER -->
               <div class="mb-3">
                 <label class="form-label">Receipt Number</label>
                 <div class="form-control bg-light" aria-readonly="true">
                   {{ editing ? form.receipt_number : nextReceiptNumber }}
                 </div>
               </div>
+
+              <!-- SELECT ITEMS AFTER EMPLOYEE AND TYPE -->
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Select Properties to Include</label>
                 <div class="border rounded p-2" style="max-height:260px;overflow-y:auto">
