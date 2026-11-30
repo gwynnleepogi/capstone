@@ -1495,7 +1495,8 @@ export default {
 
     printRIS(receipt, details = {}, targetWindow = null) {
       const pageSize = this.getPrintPageSize(details)
-      if (!pageSize) return      const printItems = (receipt.batchItems || [receipt]).map(row => ({
+      if (!pageSize) return
+      const printItems = (receipt.batchItems || [receipt]).map(row => ({
         receipt: row,
         item: this.getReceiptItem(row)
       }))
