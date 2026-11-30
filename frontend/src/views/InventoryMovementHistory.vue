@@ -789,8 +789,35 @@ export default {
         });
 
         let grandTotal = 0;
+        let excelRows = this.reportRows;
 
-        this.reportRows.forEach((item, index) => {
+        if (isIssuance) {
+          const groupedRows = new Map();
+
+          this.reportRows.forEach(item => {
+            const propertyKey = String(item.propertyNumber || '').trim();
+            const key = propertyKey || String(item.id || item.reference || '');
+
+            if (!groupedRows.has(key)) {
+              groupedRows.set(key, {
+                ...item,
+                quantity: 0,
+                references: []
+              });
+            }
+
+            const groupedItem = groupedRows.get(key);
+            groupedItem.quantity += Number(item.quantity || 0);
+
+            if (item.reference && !groupedItem.references.includes(item.reference)) {
+              groupedItem.references.push(item.reference);
+            }
+          });
+
+          excelRows = Array.from(groupedRows.values());
+        }
+
+        excelRows.forEach((item, index) => {
           const quantity = Number(item.quantity || 0);
           const unitCost = Number(item.unitCost || 0);
           const amount = quantity * unitCost;
@@ -800,7 +827,9 @@ export default {
           const values = isIssuance
             ? [
                 item.date || '',
-                item.reference || '',
+                item.references && item.references.length
+                  ? item.references.join(', ')
+                  : item.reference || '',
                 item.rcCode || '',
                 index + 1,
                 item.propertyNumber || '',
