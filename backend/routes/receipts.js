@@ -161,13 +161,6 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Select properties of the same receipt type (PAR or ICS).' })
     }
 
-    const { data: existing, error: existingError } = await supabase
-      .from('property_receipts')
-      .select('item_id')
-      .in('item_id', selectedIds)
-    if (existingError) return res.status(500).json({ error: existingError.message })
-    if (existing?.length) return res.status(409).json({ error: 'One or more selected properties already have a receipt.' })
-
     const { data: recipients, error: recipientError } = await supabase
       .from('users')
       .select('id, full_name')
