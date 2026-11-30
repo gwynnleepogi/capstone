@@ -179,7 +179,7 @@
                   </label>
                   <div v-if="!form.employee_name || !form.receipt_type || !receiptTypeItems.length" class="text-muted p-2">Choose an employee and receipt type to view eligible properties.</div>
                 </div>
-                <small class="text-muted d-block mt-2">Selected properties will share one receipt number and print as multiple rows.</small>
+                <small class="text-muted d-block mt-2">{{ form.creation_mode === 'individual' ? 'Each selected property will get its own receipt number.' : 'Selected properties will share one receipt number and print as multiple rows.' }}</small>
                 <button type="button" class="btn btn-link btn-sm p-0 mt-1" @click="getItems">Refresh list</button>
               </div>
 
@@ -717,10 +717,15 @@ export default {
     },
 
     assignedReceiptItems() {
+      const receiptedItemIds = new Set(
+        (this.receipts || []).map(receipt => String(receipt.item_id || ''))
+      )
+
       return this.items.filter(item =>
         String(item.status || '').trim().toLowerCase() === 'issued' &&
         String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
-        String(item.accountable_employee || '').trim() === this.form.employee_name
+        String(item.accountable_employee || '').trim() === this.form.employee_name &&
+        !receiptedItemIds.has(String(item.id))
       )
     },
 
