@@ -118,6 +118,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const {
+      item_ids,
       item_id,
       transaction_type = 'Acquisition',
       receipt_type,
@@ -126,186 +127,104 @@ router.post('/', async (req, res) => {
       remarks
     } = req.body
 
-    if (transaction_type !== 'Acquisition' || !item_id) {
-      return res.status(400).json({
-        error: 'Only acquisition receipts can be created here. Transfers are generated from approved transfer requests, and returned properties cannot be reissued.'
-      })
+    const selectedIds = [...new Set((Array.isArray(item_ids) ? item_ids : item_id ? [item_id] : []).map(String))]
+    if (transaction_type !== 'Acquisition' || !selectedIds.length) {
+      return res.status(400).json({ error: 'Select at least one property for an acquisition receipt.' })
     }
-
     if (!['PAR', 'ICS'].includes(receipt_type)) {
-      return res.status(400).json({
-        error: 'Receipt type must be PAR or ICS'
-      })
+      return res.status(400).json({ error: 'Receipt type must be PAR or ICS' })
     }
 
-    let finalReceiptNumber = receipt_number
+    const { data: items, error: itemError } = await supabase
+      .from('items')
+      .select('id, description, property_number, quantity, status, accountable_employee, cost, condition')
+      .in('id', selectedIds)
+    if (itemError) return res.status(500).json({ error: itemError.message })
+    if (!items || items.length !== selectedIds.length) {
+      return res.status(404).json({ error: 'One or more selected properties were not found.' })
+    }
 
-    if (!receipt_number || !String(finalReceiptNumber).trim()) {
-      const { data: existingReceipts, error: numberLookupError } = await supabase
+    const employeeNames = [...new Set(items.map(item => String(item.accountable_employee || '').trim()))]
+    if (employeeNames.length !== 1 || !employeeNames[0]) {
+      return res.status(400).json({ error: 'Select properties assigned to the same employee.' })
+    }
+    for (const item of items) {
+      if (String(item.status || '').trim().toLowerCase() !== 'issued' ||
+          String(item.condition || '').trim().toLowerCase() === 'unserviceable') {
+        return res.status(400).json({ error: 'Only issued, serviceable properties can receive an acquisition receipt.' })
+      }
+    }
+
+    const { data: existing, error: existingError } = await supabase
+      .from('property_receipts')
+      .select('item_id')
+      .in('item_id', selectedIds)
+    if (existingError) return res.status(500).json({ error: existingError.message })
+    if (existing?.length) return res.status(409).json({ error: 'One or more selected properties already have a receipt.' })
+
+    const { data: recipients, error: recipientError } = await supabase
+      .from('users')
+      .select('id, full_name')
+      .eq('full_name', employeeNames[0])
+      .limit(2)
+    if (recipientError) return res.status(500).json({ error: recipientError.message })
+    if (recipients?.length !== 1) {
+      return res.status(400).json({ error: 'The accountable employee must match exactly one registered user.' })
+    }
+
+    let finalReceiptNumber = String(receipt_number || '').trim()
+    if (!finalReceiptNumber) {
+      const { data: existingReceipts, error: numberError } = await supabase
         .from('property_receipts')
         .select('receipt_number')
-
-      if (numberLookupError) {
-        return res.status(500).json({
-          error: 'Unable to generate receipt number'
-        })
-      }
-
+      if (numberError) return res.status(500).json({ error: 'Unable to generate receipt number' })
       let highestNumber = -1
-      for (const existing of existingReceipts || []) {
-        const match = String(existing.receipt_number || '').match(/^(\d{5})-(\d{4})$/)
-        if (match) {
-          const numericValue = Number(match[1]) * 10000 + Number(match[2])
-          if (numericValue > highestNumber) highestNumber = numericValue
-        }
+      for (const row of existingReceipts || []) {
+        const match = String(row.receipt_number || '').match(/^(\d{5})-(\d{4})$/)
+        if (match) highestNumber = Math.max(highestNumber, Number(match[1]) * 10000 + Number(match[2]))
       }
-
-      const nextNumber = highestNumber + 1
-      if (nextNumber > 999999999) {
-        return res.status(409).json({
-          error: 'Receipt number limit has been reached'
-        })
-      }
-
-      finalReceiptNumber =
-        String(Math.floor(nextNumber / 10000)).padStart(5, '0') +
-        '-' +
-        String(nextNumber % 10000).padStart(4, '0')
+      const next = highestNumber + 1
+      finalReceiptNumber = String(Math.floor(next / 10000)).padStart(5, '0') + '-' + String(next % 10000).padStart(4, '0')
     }
 
-    // ==========================================
-    if (item_id) {
-      const { data: item, error: itemError } = await supabase
-        .from('items')
-        .select('id, description, property_number, quantity, status, accountable_employee')
-        .eq('id', item_id)
-        .single()
+    const recipient = recipients[0]
+    const rows = items.map(item => ({
+      item_id: item.id,
+      transaction_type: 'Acquisition',
+      receipt_type,
+      receipt_number: finalReceiptNumber,
+      issued_to: recipient.id,
+      quantity: 1,
+      date_issued: date_issued || new Date().toISOString().split('T')[0],
+      remarks: remarks || null,
+      status: 'Issued'
+    }))
+    const { data: created, error: createError } = await supabase
+      .from('property_receipts')
+      .insert(rows)
+      .select()
+    if (createError) return res.status(500).json({ error: createError.message })
 
-      if (itemError || !item) {
-        return res.status(404).json({
-          error: 'Property not found'
-        })
-      }
-
-      if (
-        String(item.status || '').trim().toLowerCase() !== 'issued' ||
-        !String(item.accountable_employee || '').trim()
-      ) {
-        return res.status(400).json({
-          error: 'Only issued properties with an accountable employee can receive an acquisition receipt'
-        })
-      }
-
-      const { data: existingReceipt, error: existingError } = await supabase
-        .from('property_receipts')
-        .select('id')
-        .eq('item_id', item_id)
-        .limit(1)
-        .maybeSingle()
-
-      if (existingError) {
-        return res.status(500).json({
-          error: existingError.message
-        })
-      }
-
-      if (existingReceipt) {
-        return res.status(409).json({
-          error: 'This property already has a receipt'
-        })
-      }
-
-      const { data: recipients, error: recipientError } = await supabase
-        .from('users')
-        .select('id, full_name')
-        .eq('full_name', item.accountable_employee)
-        .limit(2)
-
-      if (recipientError) {
-        return res.status(500).json({
-          error: recipientError.message
-        })
-      }
-
-      if (!recipients?.length) {
-        return res.status(400).json({
-          error: 'The accountable employee is not a system user. Select a registered user when adding the property.'
-        })
-      }
-
-      if (recipients.length > 1) {
-        return res.status(409).json({
-          error: 'More than one user matches the accountable employee. Resolve the duplicate user names before creating a receipt.'
-        })
-      }
-
-      const recipient = recipients[0]
-
-      const { data: receipt, error: receiptError } = await supabase
-        .from('property_receipts')
-        .insert([{
-          item_id,
-          transaction_type: 'Acquisition',
-          receipt_type,
-          receipt_number: String(finalReceiptNumber).trim(),
-          issued_to: recipient.id,
-          quantity: 1,
-          date_issued: date_issued ||
-            new Date().toISOString().split('T')[0],
-          remarks: remarks || null,
-          status: 'Issued'
-        }])
-        .select()
-        .single()
-
-      if (receiptError) {
-        return res.status(500).json({
-          error: receiptError.message
-        })
-      }
-
+    for (const receipt of created || []) {
+      const item = items.find(row => String(row.id) === String(receipt.item_id))
       try {
         await createAuditLog(
           'Issued',
-          item_id,
-          JSON.stringify({
-            description: item.description,
-            property_number: item.property_number,
-            status: item.status,
-            accountable_employee: item.accountable_employee
-          }),
-          JSON.stringify({
-            description: item.description,
-            property_number: item.property_number,
-            receipt_number: receipt.receipt_number,
-            receipt_type,
-            accountable_employee: recipient.full_name,
-            from_employee: 'Property Office',
-            to_employee: recipient.full_name,
-            quantity: 1,
-            old_quantity: item.quantity,
-            new_quantity: item.quantity,
-            status: item.status
-          }),
-          `Created ${receipt_type} receipt ${receipt.receipt_number} for ${item.description}`,
+          receipt.item_id,
+          JSON.stringify({ description: item?.description, property_number: item?.property_number, status: item?.status, accountable_employee: item?.accountable_employee }),
+          JSON.stringify({ description: item?.description, property_number: item?.property_number, receipt_number: finalReceiptNumber, receipt_type, accountable_employee: recipient.full_name, from_employee: 'Property Office', to_employee: recipient.full_name, quantity: 1, old_quantity: item?.quantity, new_quantity: item?.quantity, status: item?.status }),
+          `Created ${receipt_type} receipt ${finalReceiptNumber} for ${item?.description}`,
           req.profile?.id
         )
       } catch (auditError) {
         console.log('Audit log error:', auditError)
       }
-
-      return res.status(201).json({
-        message: 'Receipt created successfully',
-        receipt,
-        item
-      })
     }
 
+    res.status(201).json({ message: 'Receipt created successfully', receipt_number: finalReceiptNumber, receipts: created || [] })
   } catch (error) {
     console.log(error)
-    res.status(500).json({
-      error: 'Failed to create receipt'
-    })
+    res.status(500).json({ error: 'Failed to create receipt' })
   }
 })
 
