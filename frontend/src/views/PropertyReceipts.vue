@@ -156,7 +156,7 @@
                 <label class="form-label">Select Properties to Include</label>
                 <div class="border rounded p-2" style="max-height:260px;overflow-y:auto">
                   <label v-for="item in assignedReceiptItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
-                    <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids">
+                    <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids" :disabled="form.item_ids.length > 0 && getReceiptTypeForItem(item) !== getReceiptTypeForItem(selectedReceiptItem)">
                     <span><strong>{{ item.property_number || 'No property number' }}</strong> — {{ item.description || 'Unnamed property' }}<small class="d-block text-muted">₱{{ formatAmount(item.cost) }}</small></span>
                   </label>
                   <div v-if="!assignedReceiptItems.length" class="text-muted p-2">No eligible properties for this employee.</div>
@@ -930,6 +930,8 @@ export default {
       this.form = {
         id: null,
         item_id: '',
+        item_ids: [],
+        employee_name: '',
         transaction_type: 'Acquisition',
         receipt_type: 'PAR',
         receipt_number: '',
