@@ -2236,6 +2236,7 @@ export default {
 
         const payload = {
           ...this.editForm,
+          classification: this.classificationFromCost(this.editForm.cost),
           condition: isReturned ? 'Unserviceable' : this.editForm.condition,
           accountable_employee: selectedEmployee ? selectedEmployee.full_name : '',
           office_name: this.editForm.office_name.trim(),
