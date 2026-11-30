@@ -604,10 +604,48 @@ export default {
         String(nextNumber % 10000).padStart(4, '0')
     },
 
+    currentReceiptRows() {
+      const latestByItem = new Map()
+      const rowsWithoutItem = []
+
+      const receiptRank = receipt => {
+        const date = String(receipt.date_issued || receipt.created_at || '')
+        const number = String(receipt.receipt_number || '').match(/^(\d+)-(\d+)$/)
+        const sequence = number ? Number(number[1]) * 10000 + Number(number[2]) : Number(receipt.id) || 0
+        return { date, sequence }
+      }
+
+      for (const receipt of this.receipts || []) {
+        const item = this.getReceiptItem(receipt)
+        const itemId = receipt.item_id ?? item.id
+
+        if (itemId === null || itemId === undefined || itemId === '') {
+          rowsWithoutItem.push(receipt)
+          continue
+        }
+
+        const key = String(itemId)
+        const existing = latestByItem.get(key)
+        if (!existing) {
+          latestByItem.set(key, receipt)
+          continue
+        }
+
+        const nextRank = receiptRank(receipt)
+        const existingRank = receiptRank(existing)
+        if (nextRank.date > existingRank.date ||
+          (nextRank.date === existingRank.date && nextRank.sequence > existingRank.sequence)) {
+          latestByItem.set(key, receipt)
+        }
+      }
+
+      return [...latestByItem.values(), ...rowsWithoutItem]
+    },
+
     groupedReceipts() {
       const groups = new Map()
 
-      for (const receipt of this.receipts || []) {
+      for (const receipt of this.currentReceiptRows) {
         const key = [
           receipt.receipt_number || receipt.id,
           receipt.receipt_type || '',
