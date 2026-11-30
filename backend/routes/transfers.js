@@ -51,19 +51,29 @@ router.get('/eligible-receipts', async (req, res) => {
       (returns || []).filter(r => !r.property_receipt_id).map(r => r.item_id)
     )
  
-    const open = (receipts || []).filter(r =>
+    // Keep only the newest currently-issued receipt for each individual item.
+    // Older receipts remain in the database for history but must not appear as
+    // additional transfer choices for the same property.
+    const latestReceiptByItem = new Map()
+    ;(receipts || []).forEach(receipt => {
+      if (!latestReceiptByItem.has(receipt.item_id)) {
+        latestReceiptByItem.set(receipt.item_id, receipt)
+      }
+    })
+
+    const open = [...latestReceiptByItem.values()].filter(r =>
       !returnedReceiptIds.has(r.id) &&
       !pendingReceiptIds.has(r.id) &&
       !itemsWithLegacyReturns.has(r.item_id)
     )
- 
+
     const items = await lookup(
       'items',
       open.map(r => r.item_id),
       'id, description, property_number, cost, condition, status, accountable_employee, responsibility_center'
     )
     const users = await lookup('users', open.map(r => r.issued_to), 'id, full_name')
- 
+
     res.json(open.map(r => ({
       ...r,
       items: items[r.item_id] || null,
