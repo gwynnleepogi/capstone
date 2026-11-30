@@ -1321,9 +1321,8 @@ export default {
         const rowReceipt = row.receipt
         return `<tr>
           <td class="sn">${index + 1}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td><td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
-          <td class="classification">${this.escapeHtml(rowItem.classification || (Number(rowItem.cost || 0) >= 50000 ? 'PAR' : 'ICS'))}</td>
           <td class="property">${this.escapeHtml(rowItem.property_number || '-')}</td><td class="model">${this.escapeHtml(rowItem.model_number || '-')}</td>
-          <td class="serial">${this.escapeHtml(rowItem.serial_number || '-')}</td><td class="date">${this.escapeHtml(rowItem.acquisition_date || rowItem.date_acquired || '-')}</td><td class="amount">${this.formatAmount(Number(rowItem.cost || 0) * Number(rowReceipt.quantity ?? 1))}</td>
+          <td class="date">${this.escapeHtml(rowItem.acquisition_date || rowItem.date_acquired || '-')}</td><td class="amount">${this.formatAmount(Number(rowItem.cost || 0) * Number(rowReceipt.quantity ?? 1))}</td>
         </tr>`
       }).join('')
       const remarks = this.escapeHtml(details.purpose || receipt.remarks || '-')
@@ -1375,12 +1374,11 @@ export default {
             .main-table tbody tr:first-child td { border-bottom: 0.5px solid #000; }
             .sn { width: 6%; text-align: center; }
             .qty { width: 5%; text-align: center; }
-            .article { width: 24%; }
-            .property { width: 13%; text-align: center; }
-            .model { width: 12%; text-align: center; }
-            .serial { width: 12%; text-align: center; }
-            .date { width: 12%; text-align: center; }
-            .amount { width: 16%; text-align: right; }
+            .article { width: 30%; }
+            .property { width: 15%; text-align: center; }
+            .model { width: 13%; text-align: center; }
+            .date { width: 14%; text-align: center; }
+            .amount { width: 17%; text-align: right; }
             .total-row td { height: 28px; font-weight: bold; }
             .total-label, .total-amount { color: #b22222; font-weight: bold; }
             .total-label { text-align: right; }
@@ -1424,14 +1422,14 @@ export default {
             <table class="main-table">
               <thead>
                 <tr>
-                  <th class="sn">SN</th><th class="qty">Qty.</th><th class="article">Article and Description</th><th class="classification">Classification</th>
+                  <th class="sn">SN</th><th class="qty">Qty.</th><th class="article">Article and Description</th>
                   <th class="property">Property Number</th><th class="model">Model Number</th>
-                  <th class="serial">Serial Number</th><th class="date">Date Acquired</th><th class="amount">Amount</th>
+                  <th class="date">Date Acquired</th><th class="amount">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 ${receiptRowsMarkup}
-                <tr class="total-row"><td colspan="8" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
+                <tr class="total-row"><td colspan="6" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
               </tbody>
             </table>
             <div class="lower-details">
