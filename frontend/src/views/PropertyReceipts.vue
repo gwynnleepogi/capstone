@@ -158,9 +158,14 @@
 
               <!-- ONE RECEIPT NUMBER -->
               <div class="mb-3">
+                <label class="form-label">Receipt Creation</label>
+                <select v-if="!editing" class="form-select mb-2" v-model="form.creation_mode">
+                  <option value="combined">One receipt for all selected properties</option>
+                  <option value="individual">Separate receipt for each property</option>
+                </select>
                 <label class="form-label">Receipt Number</label>
                 <div class="form-control bg-light" aria-readonly="true">
-                  {{ editing ? form.receipt_number : nextReceiptNumber }}
+                  {{ editing ? form.receipt_number : form.creation_mode === 'individual' ? 'Generated separately for each property' : nextReceiptNumber }}
                 </div>
               </div>
 
@@ -574,6 +579,7 @@ export default {
         id: null,
         item_id: '',
         item_ids: [],
+        creation_mode: 'combined',
         employee_name: '',
         transaction_type: 'Acquisition',
         receipt_type: '',
@@ -1039,17 +1045,36 @@ export default {
         } else {
           body.transaction_type = 'Acquisition'
           if (!this.form.item_ids.length) throw new Error('Please select at least one property')
-          body.item_ids = this.form.item_ids
+          if (this.form.creation_mode === 'individual' && this.form.item_ids.length > 1) {
+            for (const itemId of this.form.item_ids) {
+              const individualBody = {
+                ...body,
+                item_ids: [itemId]
+              }
+              const individualResponse = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(individualBody)
+              })
+              const individualData = await individualResponse.json()
+              if (!individualResponse.ok) {
+                throw new Error(individualData.error || 'A separate receipt could not be created.')
+              }
+            }
+          } else {
+            body.item_ids = this.form.item_ids
+            const response = await fetch(url, {
+              method: method,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            })
+            const data = await response.json()
+            if (!response.ok) throw new Error(data.error || 'Failed to save receipt')
+          }
+        }
         }
 
-        const response = await fetch(url, {
-          method: method,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        })
 
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.error || 'Failed to save receipt')
 
         window.dispatchEvent(new Event('receipts-updated'))
         const modal = Modal.getOrCreateInstance(document.getElementById('receiptModal'))
@@ -1058,7 +1083,7 @@ export default {
         await this.getReceipts()
         await this.getItems()
 
-        this.showToast(this.editing ? 'Receipt updated successfully' : 'Receipt created successfully')
+        this.showToast(this.editing ? 'Receipt updated successfully' : this.form.creation_mode === 'individual' && this.form.item_ids.length > 1 ? 'Separate receipts created successfully' : 'Receipt created successfully')
       } catch (error) {
         console.log(error)
         this.showToast(error.message)
