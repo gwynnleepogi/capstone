@@ -154,6 +154,12 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: 'Only issued, serviceable properties can receive an acquisition receipt.' })
       }
     }
+    const expectedReceiptType = Number(items[0].cost || 0) >= 50000 ? 'PAR' : 'ICS'
+    if (receipt_type !== expectedReceiptType || items.some(item =>
+      (Number(item.cost || 0) >= 50000 ? 'PAR' : 'ICS') !== expectedReceiptType
+    )) {
+      return res.status(400).json({ error: 'Select properties of the same receipt type (PAR or ICS).' })
+    }
 
     const { data: existing, error: existingError } = await supabase
       .from('property_receipts')
