@@ -801,9 +801,68 @@ router.delete('/:id', requireAuth, requireRole('Administrator'), async (req, res
     })
   }
 
-  if (oldData.auth_user_id) {
-    const supabaseAdmin = getSupabaseAdmin()
+  const supabaseAdmin = getSupabaseAdmin()
 
+  if (oldData.role === 'Administrator') {
+    const replacementAdminId = String(req.body?.replacement_admin_id || '').trim()
+
+    if (!replacementAdminId) {
+      return res.status(400).json({
+        error: 'Select another account to receive Administrator access before deleting this Administrator.'
+      })
+    }
+
+    if (replacementAdminId === String(oldData.id)) {
+      return res.status(400).json({
+        error: 'The replacement Administrator must be a different account.'
+      })
+    }
+
+    if (!supabaseAdmin) {
+      return res.status(503).json({ error: adminCredentialsError })
+    }
+
+    const { data: replacement, error: replacementError } = await supabaseAdmin
+      .from('users')
+      .select('id, full_name, role')
+      .eq('id', replacementAdminId)
+      .maybeSingle()
+
+    if (replacementError || !replacement) {
+      return res.status(404).json({
+        error: 'The selected replacement account could not be found.'
+      })
+    }
+
+    if (!['Teacher', 'Non-Teaching Staff', 'Administrator'].includes(replacement.role)) {
+      return res.status(400).json({
+        error: 'The selected account cannot receive Administrator access.'
+      })
+    }
+
+    const { error: promoteError } = await supabaseAdmin
+      .from('users')
+      .update({ role: 'Administrator' })
+      .eq('id', replacement.id)
+
+    if (promoteError) {
+      console.error('Administrator handover failed:', promoteError)
+      return res.status(500).json({
+        error: 'Administrator access could not be transferred. The account was not deleted.'
+      })
+    }
+
+    await createAuditLog(
+      'Administrator Handover',
+      null,
+      JSON.stringify({ id: oldData.id, full_name: oldData.full_name, role: oldData.role }),
+      JSON.stringify({ id: replacement.id, full_name: replacement.full_name, role: 'Administrator' }),
+      'Transferred Administrator access from ' + oldData.full_name + ' to ' + replacement.full_name,
+      req.profile.id
+    )
+  }
+
+  if (oldData.auth_user_id) {
     if (!supabaseAdmin) {
       return res.status(503).json({
         error: 'Deleting user accounts is unavailable. Configure SUPABASE_SERVICE_ROLE_KEY in the backend environment and restart the backend.'
@@ -811,9 +870,7 @@ router.delete('/:id', requireAuth, requireRole('Administrator'), async (req, res
     }
 
     const { error: authError } =
-      await supabaseAdmin.auth.admin.deleteUser(
-        oldData.auth_user_id
-      )
+      await supabaseAdmin.auth.admin.deleteUser(oldData.auth_user_id)
 
     if (authError) {
       console.log(authError)
