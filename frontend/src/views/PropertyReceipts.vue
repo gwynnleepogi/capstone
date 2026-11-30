@@ -1271,6 +1271,7 @@ export default {
         const rowReceipt = row.receipt
         return `<tr>
           <td class="sn">${index + 1}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td><td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
+          <td class="classification">${this.escapeHtml(rowItem.classification || (Number(rowItem.cost || 0) >= 50000 ? 'PAR' : 'ICS'))}</td>
           <td class="property">${this.escapeHtml(rowItem.property_number || '-')}</td><td class="model">${this.escapeHtml(rowItem.model_number || '-')}</td>
           <td class="serial">${this.escapeHtml(rowItem.serial_number || '-')}</td><td class="date">${this.escapeHtml(rowItem.acquisition_date || rowItem.date_acquired || '-')}</td><td class="amount">${this.formatAmount(Number(rowItem.cost || 0) * Number(rowReceipt.quantity ?? 1))}</td>
         </tr>`
@@ -1373,14 +1374,14 @@ export default {
             <table class="main-table">
               <thead>
                 <tr>
-                  <th class="sn">SN</th><th class="qty">Qty.</th><th class="article">Article and Description</th>
+                  <th class="sn">SN</th><th class="qty">Qty.</th><th class="article">Article and Description</th><th class="classification">Classification</th>
                   <th class="property">Property Number</th><th class="model">Model Number</th>
                   <th class="serial">Serial Number</th><th class="date">Date Acquired</th><th class="amount">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 ${receiptRowsMarkup}
-                <tr class="total-row"><td colspan="7" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
+                <tr class="total-row"><td colspan="8" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
               </tbody>
             </table>
             <div class="lower-details">
