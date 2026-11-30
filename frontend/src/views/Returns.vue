@@ -32,7 +32,7 @@
       aria-labelledby="returnRequestsModalLabel"
       aria-hidden="true"
     >
-      <div class="modal-dialog modal-dialog-scrollable return-requests-modal-dialog">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable return-requests-modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
             <div>
@@ -2021,9 +2021,27 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
 .return-ack-empty{padding:9px;color:var(--bs-secondary-color);font-size:12px}
 
 .return-requests-modal-dialog {
-  width: min(1600px, calc(100vw - 2rem)) !important;
-  max-width: none !important;
-  margin: .5rem auto !important;
+  width: calc(100vw - 3rem) !important;
+  max-width: 1500px !important;
+  margin: 1.5rem auto !important;
+}
+
+.return-requests-modal-dialog .modal-content {
+  max-height: calc(100vh - 3rem);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .2);
+  overflow: hidden;
+}
+
+.return-requests-modal-dialog .modal-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.return-requests-modal-dialog .modal-body {
+  padding: 1.25rem;
+  overflow: auto;
 }
 
 .return-requests-modal-dialog .modal-content {
@@ -2065,6 +2083,20 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
 }
 
 @media (max-width: 576px) {
+  .return-requests-modal-dialog {
+    width: calc(100vw - 1rem) !important;
+    margin: .5rem auto !important;
+  }
+
+  .return-requests-modal-dialog .modal-content {
+    max-height: calc(100vh - 1rem);
+    border-radius: 10px;
+  }
+
+  .return-requests-modal-dialog .modal-body {
+    padding: .75rem;
+  }
+
   .modal-dialog {
     max-width: calc(100% - 1rem);
     margin: .5rem auto;
