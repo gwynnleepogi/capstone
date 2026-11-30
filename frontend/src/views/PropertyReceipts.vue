@@ -660,6 +660,7 @@ export default {
 
     assignedEmployeeNames() {
       return [...new Set(this.items.filter(item =>
+        String(item.status || '').trim().toLowerCase() === 'issued' &&
         String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
         String(item.accountable_employee || '').trim()
       ).map(item => String(item.accountable_employee).trim()))].sort((a, b) => a.localeCompare(b))
@@ -667,6 +668,7 @@ export default {
 
     assignedReceiptItems() {
       return this.items.filter(item =>
+        String(item.status || '').trim().toLowerCase() === 'issued' &&
         String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
         String(item.accountable_employee || '').trim() === this.form.employee_name
       )
