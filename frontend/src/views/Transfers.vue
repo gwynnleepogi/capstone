@@ -472,13 +472,6 @@
           <div class="modal-footer justify-content-between">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             <div class="d-flex gap-2 flex-wrap">
-              <button
-                type="button"
-                class="btn btn-outline-danger"
-                @click="deleteTransferFromDetails"
-              >
-                <i class="bi bi-trash me-1"></i>Delete Transfer
-              </button>
               <button type="button" class="btn btn-outline-primary" @click="printRPTFromDetails">
                 <i class="bi bi-printer me-1"></i>Print Request for Property Transfer
               </button>
