@@ -148,7 +148,7 @@
 
     <!-- Return form -->
     <div v-if="showForm" class="return-overlay" tabindex="-1" @keydown.esc="closeForm">
-      <section class="return-dialog card" role="dialog" aria-modal="true" aria-labelledby="return-title">
+      <section class="return-dialog return-form-dialog card" role="dialog" aria-modal="true" aria-labelledby="return-title">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
           <strong id="return-title">Request to Return Property</strong>
           <button type="button" class="btn-close" aria-label="Close" @click="closeForm"></button>
@@ -463,6 +463,10 @@ export default {
 }
 
 @media (max-width: 767.98px) {
+  .return-form-dialog {
+    width: calc(100vw - 1rem);
+  }
+
   .modal-wide-return-requests {
     width: calc(100% - 1rem);
     max-width: none;
@@ -488,6 +492,11 @@ export default {
   flex-direction: column;
   overflow: hidden;
 }
+.return-form-dialog {
+  width: min(1200px, calc(100vw - 2rem));
+  max-height: 90vh;
+}
+
 .return-selection-dialog {
   width: min(1100px, 100%);
   max-height: 90vh;
