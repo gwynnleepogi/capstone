@@ -278,80 +278,53 @@
           <form @submit.prevent="saveReturn">
             <div class="modal-body">
               <div class="mb-3">
-                <label class="form-label">
-                  Issued Receipt <span class="text-danger">*</span>
-                </label>
-
-                <div v-if="!editing" class="position-relative">
-                  <input
-                    type="text"
-                    class="form-control"
-                    v-model="receiptSearch"
-                    placeholder="Search receipt number, property, or property number..."
-                    autocomplete="off"
-                    required
-                    @focus="showReceiptOptions = true"
-                    @input="onReceiptSearch"
-                  >
-                  <div
-                    v-if="showReceiptOptions"
-                    class="list-group position-absolute w-100 shadow"
-                    style="max-height: 220px; overflow-y: auto; z-index: 1056;"
-                  >
-                    <button
-                      v-for="receipt in filteredEligibleReceipts"
-                      :key="receipt.id"
-                      type="button"
-                      class="list-group-item list-group-item-action"
-                      :class="{ active: form.property_receipt_id === String(receipt.id) }"
-                      @click="selectReceipt(receipt)"
-                    >
-                      {{ receipt.receipt_number }} — {{ receipt.items?.description || 'Item' }}
-                      ({{ receipt.quantity }})
-                      <div class="small" :class="form.property_receipt_id === String(receipt.id) ? 'text-white' : 'text-muted'">
-                        {{ receipt.items?.property_number || '' }}
-                      </div>
-                    </button>
-                    <div v-if="filteredEligibleReceipts.length === 0" class="list-group-item text-muted">
-                      No matching issued receipts.
-                    </div>
-                  </div>
-                </div>
-
-                <div v-else class="form-control-plaintext">
-                  {{ selectedReceipt?.receipt_number || 'Receipt details unavailable' }}
-                </div>
-
-                <div
-                  v-if="!editing && eligibleReceipts.length === 0"
-                  class="form-text text-warning"
-                >
-                  No unreturned issued receipts are available.
-                </div>
-              </div>
-
-              <div v-if="selectedReceipt" class="alert alert-light border">
-                <strong>{{ selectedReceipt.items?.description || 'Item' }}</strong>
-                <div>Property No.: {{ selectedReceipt.items?.property_number || '-' }}</div>
-                <div>Issued quantity to restore: {{ selectedReceipt.quantity }}</div>
-                <div>Current condition: {{ selectedReceipt.items?.condition || '-' }}</div>
-                <div>Current status: {{ selectedReceipt.items?.status || '-' }}</div>
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label">
-                  Returned By <span class="text-danger">*</span>
-                </label>
-
+                <label class="form-label">Returned By <span class="text-danger">*</span></label>
                 <SearchableSelect
                   v-model="form.returned_by"
                   :options="personnelOptions"
-                  placeholder="Search returned by"
+                  placeholder="Select employee first"
                   @update:model-value="handleReturnedByChange"
                 />
+              </div>
 
-                <div class="form-text">
-                  Automatically filled based on the selected receipt. You can still change it.
+              <div class="mb-3">
+                <label class="form-label">Properties to Return <span class="text-danger">*</span></label>
+                <input
+                  v-if="!editing"
+                  type="text"
+                  class="form-control mb-2"
+                  v-model="receiptSearch"
+                  placeholder="Search property, receipt number, or property number..."
+                >
+                <div v-if="!editing" class="border rounded p-2" style="max-height: 260px; overflow-y: auto;">
+                  <label
+                    v-for="receipt in filteredEligibleReceipts"
+                    :key="receipt.id"
+                    class="d-flex gap-2 align-items-start p-2 border-bottom"
+                  >
+                    <input
+                      class="form-check-input mt-1"
+                      type="checkbox"
+                      :value="String(receipt.id)"
+                      v-model="form.property_receipt_ids"
+                    >
+                    <span>
+                      <strong>{{ receipt.items?.description || 'Item' }}</strong>
+                      <span class="small text-muted"> ({{ receipt.quantity }})</span>
+                      <span class="d-block small text-muted">
+                        Receipt {{ receipt.receipt_number }} · Property No. {{ receipt.items?.property_number || '-' }}
+                      </span>
+                    </span>
+                  </label>
+                  <div v-if="filteredEligibleReceipts.length === 0" class="text-muted small p-2">
+                    {{ form.returned_by ? 'No unreturned properties for this employee.' : 'Select an employee to show their issued properties.' }}
+                  </div>
+                </div>
+                <div v-else class="form-control-plaintext">
+                  {{ selectedReceipt?.receipt_number || 'Receipt details unavailable' }}
+                </div>
+                <div v-if="!editing && form.property_receipt_ids.length" class="form-text">
+                  {{ form.property_receipt_ids.length }} property/properties selected.
                 </div>
               </div>
 
@@ -877,6 +850,7 @@ export default {
       form: {
         id: null,
         property_receipt_id: '',
+        property_receipt_ids: [],
         returned_by: '',
         office_id: '',
         return_date: '',
@@ -927,6 +901,7 @@ export default {
 
       return this.receipts.filter(receipt =>
         receipt.status === 'Issued' &&
+        String(receipt.items?.accountable_employee || '') === String(this.personnel.find(person => String(person.id) === String(this.form.returned_by))?.full_name || '') &&
         !returnedReceiptIds.has(String(receipt.id)) &&
         !itemsWithUnlinkedReturns.has(String(receipt.item_id))
       )
@@ -1268,6 +1243,9 @@ export default {
 
     handleReturnedByChange(value) {
       this.form.returned_by = value
+      this.form.property_receipt_ids = []
+      this.form.property_receipt_id = ''
+      this.receiptSearch = ''
 
       const selectedPerson = this.personnel.find(
         person => String(person.id) === String(value)
@@ -1302,6 +1280,7 @@ export default {
       this.form = {
         id: null,
         property_receipt_id: '',
+        property_receipt_ids: [],
         returned_by: '',
         office_id: '',
         return_date: new Date().toISOString().split('T')[0],
@@ -1327,6 +1306,7 @@ export default {
         property_receipt_id: itemReturn.property_receipt_id
           ? String(itemReturn.property_receipt_id)
           : '',
+        property_receipt_ids: itemReturn.property_receipt_id ? [String(itemReturn.property_receipt_id)] : [],
         returned_by: itemReturn.returned_by
           ? String(itemReturn.returned_by)
           : '',
@@ -1821,12 +1801,14 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
     async saveReturn() {
       if (this.saving) return
 
-      if (!this.form.property_receipt_id) {
-        window.dispatchEvent(
-          new CustomEvent('show-toast', {
-            detail: 'Please select an issued receipt.'
-          })
-        )
+      const selectedReceiptIds = this.editing
+        ? [this.form.property_receipt_id].filter(Boolean)
+        : [...new Set(this.form.property_receipt_ids || [])]
+
+      if (!selectedReceiptIds.length) {
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: 'Please select at least one property to return.'
+        }))
         return
       }
 
@@ -1872,26 +1854,28 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
           ? `Others: ${this.form.otherReason.trim()}`
           : this.form.return_reason
 
-        const response = await fetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            property_receipt_id: this.form.property_receipt_id,
-            returned_by: this.form.returned_by || null,
-            office_id: this.form.office_id || null,
-            return_date: this.form.return_date || null,
-            condition_after_return: 'Unserviceable',
-            return_reason: combinedReason,
-            remarks: this.form.remarks
+        let data = null
+        for (const receiptId of selectedReceiptIds) {
+          const response = await fetch(url, {
+            method,
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              property_receipt_id: receiptId,
+              returned_by: this.form.returned_by || null,
+              office_id: this.form.office_id || null,
+              return_date: this.form.return_date || null,
+              condition_after_return: 'Unserviceable',
+              return_reason: combinedReason,
+              remarks: this.form.remarks
+            })
           })
-        })
 
-        const data = await response.json()
-
-        if (!response.ok) {
-          throw new Error(data.error || 'Failed to save return')
+          data = await response.json()
+          if (!response.ok) {
+            throw new Error(data.error || 'Failed to save return')
+          }
         }
 
         const modalElement = document.getElementById('returnModal')
