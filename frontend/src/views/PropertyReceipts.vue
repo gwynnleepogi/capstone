@@ -717,15 +717,10 @@ export default {
     },
 
     assignedReceiptItems() {
-      const receiptedItemIds = new Set(
-        (this.receipts || []).map(receipt => String(receipt.item_id || ''))
-      )
-
       return this.items.filter(item =>
         String(item.status || '').trim().toLowerCase() === 'issued' &&
         String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
-        String(item.accountable_employee || '').trim() === this.form.employee_name &&
-        !receiptedItemIds.has(String(item.id))
+        String(item.accountable_employee || '').trim() === this.form.employee_name
       )
     },
 
