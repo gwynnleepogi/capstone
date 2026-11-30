@@ -609,17 +609,14 @@
                 <input v-model.trim="personnelForm.email" type="email" class="form-control" required>
               </div>
               <div class="mb-3">
-                <label class="form-label">Role</label>
-                <select
-                  v-model="personnelForm.role"
-                  class="form-select"
-                  required
-                  @change="clearPersonnelEditTitle"
+                <label class="form-label">Personnel Type</label>
+                <input
+                  class="form-control"
+                  :value="personnelForm.role === 'Teacher' ? 'Teaching Staff' : personnelForm.role"
+                  readonly
+                  disabled
                 >
-                  <option value="" disabled>Select a user type</option>
-                  <option value="Teacher">Teaching Staff</option>
-                  <option value="Non-Teaching Staff">Non-Teaching Staff</option>
-                </select>
+                <div class="form-text">Personnel type is permanent and cannot be changed.</div>
               </div>
               <div class="mb-3">
                 <label class="form-label">Job Title</label>
