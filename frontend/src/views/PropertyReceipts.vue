@@ -148,33 +148,21 @@
                 </div>
               </div>
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
-                <label class="form-label">Assigned Property</label>
-                <SearchableSelect
-                  v-model="form.item_id"
-                  :options="assignedReceiptItemOptions"
-                  :placeholder="assignedReceiptItems.length ? 'Search property number, item, or employee' : 'No eligible assigned properties'"
-                  :disabled="assignedReceiptItems.length === 0"
-                  required
-                  input-id="assignedReceiptSearch"
-                />
-                <small class="text-muted">
-                  Properties assigned to an accountable employee are eligible, except those marked Unserviceable.
-                  <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="getItems">Refresh list</button>
-                </small>
-              </div>
-
-              <!-- SELECTED ITEM DETAILS -->
-              <div v-if="selectedReceiptItem && !editing && form.transaction_type === 'Acquisition'" class="alert alert-light border">
-                <h6 class="fw-bold text-success">Selected Item Details</h6>
-                <p class="mb-1"><strong>Item:</strong> {{ selectedReceiptItem.description || '-' }}</p>
-                <p class="mb-1"><strong>Property Number:</strong> {{ selectedReceiptItem.property_number || '-' }}</p>
-                <p class="mb-1"><strong>Model Number:</strong> {{ selectedReceiptItem.model_number || '-' }}</p>
-                <p class="mb-1"><strong>Serial Number:</strong> {{ selectedReceiptItem.serial_number || '-' }}</p>
-                <p class="mb-1">
-                  <strong>Accountable Employee:</strong>
-                  {{ selectedReceiptItem?.accountable_employee || '-' }}
-                </p>
-                <p class="mb-0"><strong>Cost:</strong> ₱{{ formatAmount(selectedReceiptItem.cost) }}</p>
+                <label class="form-label">Employee</label>
+                <select class="form-select mb-3" v-model="form.employee_name" required>
+                  <option value="">Select employee first</option>
+                  <option v-for="name in assignedEmployeeNames" :key="name" :value="name">{{ name }}</option>
+                </select>
+                <label class="form-label">Select Properties to Include</label>
+                <div class="border rounded p-2" style="max-height:260px;overflow-y:auto">
+                  <label v-for="item in assignedReceiptItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
+                    <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids">
+                    <span><strong>{{ item.property_number || 'No property number' }}</strong> — {{ item.description || 'Unnamed property' }}<small class="d-block text-muted">₱{{ formatAmount(item.cost) }}</small></span>
+                  </label>
+                  <div v-if="!assignedReceiptItems.length" class="text-muted p-2">No eligible properties for this employee.</div>
+                </div>
+                <small class="text-muted d-block mt-2">Selected properties will share one receipt number and print as multiple rows.</small>
+                <button type="button" class="btn btn-link btn-sm p-0 mt-1" @click="getItems">Refresh list</button>
               </div>
 
               <!-- EDIT ITEM DETAILS -->
@@ -479,11 +467,9 @@
 
 <script>
 import { Modal } from 'bootstrap'
-import SearchableSelect from '@/components/SearchableSelect.vue'
 
 export default {
   name: 'PropertyReceipts',
-  components: { SearchableSelect },
   data() {
     return {
       receipts: [],
@@ -568,6 +554,8 @@ export default {
       form: {
         id: null,
         item_id: '',
+        item_ids: [],
+        employee_name: '',
         transaction_type: 'Acquisition',
         receipt_type: 'PAR',
         receipt_number: '',
@@ -670,10 +658,17 @@ export default {
         )
     },
 
+    assignedEmployeeNames() {
+      return [...new Set(this.items.filter(item =>
+        String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
+        String(item.accountable_employee || '').trim()
+      ).map(item => String(item.accountable_employee).trim()))].sort((a, b) => a.localeCompare(b))
+    },
+
     assignedReceiptItems() {
       return this.items.filter(item =>
         String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
-        String(item.accountable_employee || '').trim()
+        String(item.accountable_employee || '').trim() === this.form.employee_name
       )
     },
 
@@ -685,7 +680,7 @@ export default {
     },
 
     selectedAssignedItem() {
-      return this.assignedReceiptItems.find(item => String(item.id) === String(this.form.item_id)) || null
+      return this.assignedReceiptItems.find(item => String(item.id) === String(this.form.item_ids[0])) || null
     },
 
     selectedReceiptItem() {
@@ -989,8 +984,8 @@ export default {
           method = 'PUT'
         } else {
           body.transaction_type = 'Acquisition'
-          if (!this.form.item_id) throw new Error('Please select an assigned property')
-          body.item_id = this.form.item_id
+          if (!this.form.item_ids.length) throw new Error('Please select at least one property')
+          body.item_ids = this.form.item_ids
         }
 
         const response = await fetch(url, {
@@ -1111,7 +1106,7 @@ export default {
       this.signatureDates = { receivedBy: '', receivedFrom: '', requestedBy: '', approvedBy: '', issuedBy: '', receivedByRIS: '' }
       const item = this.getReceiptItem(receipt)
       receipt.receipt_type = this.getReceiptTypeForItem(item)
-      this.selectedPrintReceipt = receipt
+      this.selectedPrintReceipt = { ...receipt, batchItems: this.receipts.filter(row => row.receipt_number === receipt.receipt_number && row.receipt_type === receipt.receipt_type) }
 
       this.receiptPrintForm = {
         fundCluster: item.fund_cluster || '',
@@ -1253,23 +1248,29 @@ export default {
       if (!pageSize) return
 
       const item = this.getReceiptItem(receipt)
+      const printItems = (receipt.batchItems || [receipt]).map(row => ({
+        receipt: row,
+        item: this.getReceiptItem(row)
+      }))
       const logoUrl = new URL('../assets/LOGO.png', import.meta.url).href
 
       const receiptType = this.escapeHtml(receipt.receipt_type || 'PAR')
       const receiptNumber = this.escapeHtml(receipt.receipt_number || '-')
       const personnelName = this.escapeHtml(details.receivedBy || this.getIssuedToName(receipt))
-      const description = this.escapeHtml(item.description || '-')
-      const quantity = this.escapeHtml(receipt.quantity ?? 1)
-      const propertyNumber = this.escapeHtml(item.property_number || '-')
-      const modelNumber = this.escapeHtml(item.model_number || '-')
-      const serialNumber = this.escapeHtml(item.serial_number || '-')
-      const dateAcquired = this.escapeHtml(item.acquisition_date || item.date_acquired || '-')
       const dateIssued = this.escapeHtml(receipt.date_issued || '-')
       const signatureImageMarkup = key =>
         details.signatureImages?.[key] ? `<img class="receipt-signature-image" src="${this.escapeHtml(details.signatureImages[key])}" alt="Signature">` : ''
       const responsibilityCenter = this.escapeHtml(details.unitOffice || item.responsibility_center || '-')
-      const cost = Number(item.cost || 0)
-      const amount = this.formatAmount(cost * Number(receipt.quantity ?? 1))
+      const amount = this.formatAmount(printItems.reduce((sum, row) => sum + Number(row.item.cost || 0) * Number(row.receipt.quantity ?? 1), 0))
+      const receiptRowsMarkup = printItems.map((row, index) => {
+        const rowItem = row.item
+        const rowReceipt = row.receipt
+        return `<tr>
+          <td class="sn">${index + 1}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td><td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
+          <td class="property">${this.escapeHtml(rowItem.property_number || '-')}</td><td class="model">${this.escapeHtml(rowItem.model_number || '-')}</td>
+          <td class="serial">${this.escapeHtml(rowItem.serial_number || '-')}</td><td class="date">${this.escapeHtml(rowItem.acquisition_date || rowItem.date_acquired || '-')}</td><td class="amount">${this.formatAmount(Number(rowItem.cost || 0) * Number(rowReceipt.quantity ?? 1))}</td>
+        </tr>`
+      }).join('')
       const remarks = this.escapeHtml(details.purpose || receipt.remarks || '-')
 
       const printWindow = targetWindow || window.open('', '_blank', 'popup=yes,width=1100,height=900,resizable=yes,scrollbars=yes')
@@ -1374,11 +1375,7 @@ export default {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td class="sn">1</td><td class="qty">${quantity}</td><td class="article">${description}</td>
-                  <td class="property">${propertyNumber}</td><td class="model">${modelNumber}</td>
-                  <td class="serial">${serialNumber}</td><td class="date">${dateAcquired}</td><td class="amount">${amount}</td>
-                </tr>
+                ${receiptRowsMarkup}
                 <tr class="total-row"><td colspan="7" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
               </tbody>
             </table>
