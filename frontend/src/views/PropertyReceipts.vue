@@ -132,13 +132,18 @@
                 <div class="form-control bg-light" aria-readonly="true">Acquisition</div>
                 <small class="text-muted">Transfer receipts are generated from approved Property Transfer Requests. Returned properties remain Unserviceable and cannot be reissued.</small>
               </div>
-              <!-- RECEIPT TYPE -->
-              <div class="mb-3">
+              <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Receipt Type</label>
-                <div class="form-control bg-light" aria-readonly="true">
-                  {{ getReceiptTypeForItem(editing ? editingItem : selectedReceiptItem) || form.receipt_type }}
-                </div>
-                <small class="text-muted">Receipt type is automatically determined by the item's cost.</small>
+                <select class="form-select" v-model="form.receipt_type" @change="form.item_ids = []" required>
+                  <option value="">Select receipt type</option>
+                  <option value="PAR">PAR</option>
+                  <option value="ICS">ICS</option>
+                </select>
+                <small class="text-muted">Choose the receipt type before selecting properties. PAR is for items costing ₱50,000 or more; ICS is for items below ₱50,000.</small>
+              </div>
+              <div v-else-if="editing" class="mb-3">
+                <label class="form-label">Receipt Type</label>
+                <div class="form-control bg-light" aria-readonly="true">{{ form.receipt_type }}</div>
               </div>
               <!-- RECEIPT NUMBER -->
               <div class="mb-3">
@@ -149,21 +154,23 @@
               </div>
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Employee</label>
-                <select class="form-select mb-3" v-model="form.employee_name" required>
+                <select class="form-select mb-3" v-model="form.employee_name" @change="form.item_ids = []" required>
                   <option value="">Select employee first</option>
                   <option v-for="name in assignedEmployeeNames" :key="name" :value="name">{{ name }}</option>
                 </select>
                 <label class="form-label">Select Properties to Include</label>
                 <div class="border rounded p-2" style="max-height:260px;overflow-y:auto">
-                  <label v-for="item in assignedReceiptItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
-                    <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids" :disabled="form.item_ids.length > 0 && getReceiptTypeForItem(item) !== getReceiptTypeForItem(selectedReceiptItem)">
+                  <label v-for="item in receiptTypeItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
+                    <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids">
                     <span><strong>{{ item.property_number || 'No property number' }}</strong> — {{ item.description || 'Unnamed property' }}<small class="d-block text-muted">₱{{ formatAmount(item.cost) }}</small></span>
                   </label>
-                  <div v-if="!assignedReceiptItems.length" class="text-muted p-2">No eligible properties for this employee.</div>
+                  <div v-if="!form.employee_name || !form.receipt_type || !receiptTypeItems.length" class="text-muted p-2">Choose an employee and receipt type to view eligible properties.</div>
                 </div>
                 <small class="text-muted d-block mt-2">Selected properties will share one receipt number and print as multiple rows.</small>
                 <button type="button" class="btn btn-link btn-sm p-0 mt-1" @click="getItems">Refresh list</button>
               </div>
+              <!-- RECEIPT TYPE -->
+
 
               <!-- EDIT ITEM DETAILS -->
               <div v-if="editing" class="alert alert-light border">
@@ -674,6 +681,13 @@ export default {
       )
     },
 
+    receiptTypeItems() {
+      if (!this.form.employee_name || !this.form.receipt_type) return []
+      return this.assignedReceiptItems.filter(item =>
+        this.getReceiptTypeForItem(item) === this.form.receipt_type
+      )
+    },
+
     assignedReceiptItemOptions() {
       return this.assignedReceiptItems.map(item => ({
         value: String(item.id),
@@ -973,11 +987,10 @@ export default {
         let method = 'POST'
 
         const receiptItem = this.editing ? this.editingItem : this.selectedReceiptItem
-        const automaticReceiptType = this.getReceiptTypeForItem(receiptItem)
-        this.form.receipt_type = automaticReceiptType
+        const receiptType = this.editing ? this.getReceiptTypeForItem(receiptItem) : this.form.receipt_type
 
         const body = {
-          receipt_type: automaticReceiptType,
+          receipt_type: receiptType,
           ...(this.editing ? { receipt_number: this.form.receipt_number } : {}),
           date_issued: this.form.date_issued || null,
           remarks: this.form.remarks || null
