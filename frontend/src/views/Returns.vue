@@ -261,7 +261,7 @@
 
     <!-- Add / Edit Return Modal -->
     <div class="modal fade" id="returnModal" tabindex="-1">
-      <div class="modal-dialog modal-lg">
+      <div class="modal-dialog modal-xl modal-dialog-centered return-form-dialog">
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title">
@@ -1981,6 +1981,18 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
 </script>
 
 <style scoped>
+.return-form-dialog {
+  width: min(1200px, calc(100vw - 2rem));
+  max-width: none;
+}
+
+@media (max-width: 575.98px) {
+  .return-form-dialog {
+    width: calc(100vw - 1rem);
+    margin: .5rem auto;
+  }
+}
+
 .return-ack-modal-dialog {
   width: min(920px, calc(100vw - 2rem));
   max-width: 920px;
