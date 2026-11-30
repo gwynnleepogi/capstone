@@ -183,14 +183,35 @@ router.post('/restore', async (req, res) => {
           console.error('RESTORE TABLE ERROR (' + table + '):', error)
           const failedUser = table === 'users' ? batch[0] : null
 
+          let userMessage = ''
+
+          if (
+            error.code === '23503' &&
+            error.constraint === 'item_returns_property_receipt_id_fkey'
+          ) {
+            userMessage =
+              'Some return records cannot be restored because their linked property receipt is missing. ' +
+              'Please create a new backup from the system that contains the original receipts, then select that backup and try again.'
+          } else if (
+            error.code === '23503' &&
+            error.constraint === 'item_transfers_property_receipt_id_fkey'
+          ) {
+            userMessage =
+              'Some transfer records cannot be restored because their linked property receipt is missing. ' +
+              'Please create a new backup from the system that contains the original receipts, then select that backup and try again.'
+          } else if (failedUser) {
+            userMessage =
+              'A user profile could not be restored: ' +
+              (failedUser.email || failedUser.full_name || failedUser.id) +
+              '. Please check that the linked account exists.'
+          } else {
+            userMessage =
+              'The restore could not finish while processing ' + table +
+              '. Some earlier records may already have been restored. Please check the backup file and try again.'
+          }
+
           return res.status(500).json({
-            error:
-              'Restore stopped at table "' + table + '". ' +
-              (failedUser
-                ? 'Failed user profile: ' + (failedUser.email || failedUser.full_name || failedUser.id) +
-                  '. Auth user ID: ' + (failedUser.auth_user_id || 'none') + '. '
-                : 'Some earlier records may already have been restored. ') +
-              error.message,
+            error: userMessage,
             failed_table: table,
             failed_record: failedUser ? {
               id: failedUser.id,
