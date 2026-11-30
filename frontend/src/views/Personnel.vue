@@ -1428,20 +1428,67 @@ export default {
     },
 
     async deletePersonnel(id) {
-      if (
-        !window.confirm(
-          'Are you sure you want to delete this personnel?'
+      const person = this.personnel.find(entry => String(entry.id) === String(id))
+      let replacementAdminId = ''
+
+      if (person?.role === 'Administrator') {
+        const eligibleAccounts = this.personnel.filter(entry =>
+          String(entry.id) !== String(id) &&
+          ['Teacher', 'Non-Teaching Staff', 'Administrator'].includes(entry.role)
         )
-      ) {
+
+        if (eligibleAccounts.length === 0) {
+          window.dispatchEvent(new CustomEvent('show-toast', {
+            detail: 'Add another personnel account before deleting this Administrator.'
+          }))
+          return
+        }
+
+        const accountList = eligibleAccounts.map((entry, index) =>
+          (index + 1) + '. ' + entry.full_name + ' (' + entry.email + ')'
+        ).join('\n')
+
+        const selectedNumber = window.prompt(
+          'Choose the account that will receive Administrator access. Enter its number:\n\n' + accountList
+        )
+
+        if (selectedNumber === null) return
+
+        const selectedIndex = Number(selectedNumber) - 1
+        if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= eligibleAccounts.length) {
+          window.dispatchEvent(new CustomEvent('show-toast', {
+            detail: 'Please enter a valid number from the list.'
+          }))
+          return
+        }
+
+        replacementAdminId = eligibleAccounts[selectedIndex].id
+
+        if (!window.confirm(
+          'Transfer Administrator access to ' + eligibleAccounts[selectedIndex].full_name +
+          ' and then delete ' + person.full_name + '?'
+        )) {
+          return
+        }
+      } else if (!window.confirm('Are you sure you want to delete this personnel?')) {
         return
       }
 
       try {
+        const requestOptions = {
+          method: 'DELETE'
+        }
+
+        if (replacementAdminId) {
+          requestOptions.headers = { 'Content-Type': 'application/json' }
+          requestOptions.body = JSON.stringify({
+            replacement_admin_id: replacementAdminId
+          })
+        }
+
         const response = await apiRequest(
           '/api/personnel/' + id,
-          {
-            method: 'DELETE'
-          }
+          requestOptions
         )
 
         const data = await response.json()
