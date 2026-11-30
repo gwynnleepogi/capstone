@@ -560,16 +560,6 @@
             >
               <i class="bi bi-pencil me-1"></i>Edit
             </button>
-
-            <button
-              type="button"
-              class="btn btn-outline-danger"
-              :disabled="deletingReturnId === selectedReturn?.id"
-              @click="deleteSelectedReturn"
-            >
-              <i class="bi bi-trash me-1"></i>
-              {{ deletingReturnId === selectedReturn?.id ? 'Deleting...' : 'Delete' }}
-            </button>
           </div>
         </div>
       </div>
