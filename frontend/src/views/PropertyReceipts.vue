@@ -74,7 +74,7 @@
                   <span class="badge bg-secondary">{{ receipt.receipt_type || '-' }}</span>
                 </td>
                 <td><span class="badge bg-success">{{ receipt.transaction_type || 'Acquisition' }}</span></td>
-                <td>{{ getReceiptItem(receipt).description || '-' }}</td>
+                <td>{{ receipt.batchItemDescriptions || getReceiptItem(receipt).description || '-' }}</td>
                 <td>{{ getIssuedToName(receipt) }}</td>
                 <td>{{ receipt.date_issued || '-' }}</td>
                 <td>
@@ -98,7 +98,7 @@
         </div>
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
           <small class="text-muted">
-            Showing {{ paginationStart }} to {{ paginationEnd }} of {{ filteredReceipts.length }} requests
+            Showing {{ paginationStart }} to {{ paginationEnd }} of {{ filteredReceipts.length }} receipts
           </small>
           <nav aria-label="Acquisitions and issuance pagination">
             <ul class="pagination pagination-sm mb-0">
@@ -454,8 +454,14 @@
             <dl class="row mb-0">
               <dt class="col-sm-4">Receipt Number</dt><dd class="col-sm-8">{{ selectedDetailsReceipt.receipt_number || '-' }}</dd>
               <dt class="col-sm-4">Type</dt><dd class="col-sm-8">{{ selectedDetailsReceipt.receipt_type || '-' }}</dd>
-              <dt class="col-sm-4">Property</dt><dd class="col-sm-8">{{ getReceiptItem(selectedDetailsReceipt).description || '-' }}</dd>
-              <dt class="col-sm-4">Property Number</dt><dd class="col-sm-8">{{ getReceiptItem(selectedDetailsReceipt).property_number || '-' }}</dd>
+              <dt class="col-sm-4">Properties Included</dt>
+              <dd class="col-sm-8">
+                <ol class="mb-0 ps-3">
+                  <li v-for="row in (selectedDetailsReceipt.batchItems || [selectedDetailsReceipt])" :key="row.id">
+                    {{ getReceiptItem(row).property_number || '-' }} — {{ getReceiptItem(row).description || '-' }}
+                  </li>
+                </ol>
+              </dd>
               <dt class="col-sm-4">Quantity Issued</dt><dd class="col-sm-8">{{ getQuantityIssued(selectedDetailsReceipt) || '-' }}</dd>
               <dt class="col-sm-4">Unit of Measure</dt><dd class="col-sm-8">{{ getReceiptItem(selectedDetailsReceipt).unit || 'PC' }}</dd>
               <dt class="col-sm-4">Issued To</dt><dd class="col-sm-8">{{ getIssuedToName(selectedDetailsReceipt) }}</dd>
@@ -596,25 +602,50 @@ export default {
         String(nextNumber % 10000).padStart(4, '0')
     },
 
+    groupedReceipts() {
+      const groups = new Map()
+
+      for (const receipt of this.receipts || []) {
+        const key = [
+          receipt.receipt_number || receipt.id,
+          receipt.receipt_type || '',
+          receipt.transaction_type || 'Acquisition',
+          this.getIssuedToName(receipt)
+        ].join('|')
+
+        if (!groups.has(key)) {
+          groups.set(key, { ...receipt, batchItems: [] })
+        }
+        groups.get(key).batchItems.push(receipt)
+      }
+
+      return Array.from(groups.values()).map(group => {
+        const statuses = [...new Set(group.batchItems.map(row => row.status || '-'))]
+        return {
+          ...group,
+          status: statuses.length === 1 ? statuses[0] : 'Mixed',
+          batchItemDescriptions: group.batchItems.map(row => this.getReceiptItem(row).description || '-').join('; ')
+        }
+      })
+    },
+
     filteredReceipts() {
       const search = this.receiptSearch.toLocaleLowerCase()
 
-      return this.receipts
+      return this.groupedReceipts
         .filter(receipt => {
-          const item = this.getReceiptItem(receipt)
-          const status = receipt.status || '-'
+          const rows = receipt.batchItems || [receipt]
           const matchesSearch = !search || [
             receipt.receipt_number,
             receipt.receipt_type,
-            item.property_number,
-            item.description,
+            receipt.batchItemDescriptions,
             this.getIssuedToName(receipt),
             receipt.date_issued,
-            status,
-            this.getReceiptRemarks(receipt)
+            ...rows.map(row => row.status || '-'),
+            ...rows.map(row => this.getReceiptRemarks(row))
           ].some(value => String(value || '').toLocaleLowerCase().includes(search))
           const matchesType = !this.receiptTypeFilter || receipt.receipt_type === this.receiptTypeFilter
-          const matchesStatus = !this.receiptStatusFilter || status === this.receiptStatusFilter
+          const matchesStatus = !this.receiptStatusFilter || rows.some(row => (row.status || '-') === this.receiptStatusFilter)
 
           return matchesSearch && matchesType && matchesStatus
         })
