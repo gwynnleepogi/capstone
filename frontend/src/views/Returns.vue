@@ -899,12 +899,31 @@ export default {
           .map(itemReturn => String(itemReturn.item_id))
       )
 
-      return this.receipts.filter(receipt =>
-        receipt.status === 'Issued' &&
-        String(receipt.items?.accountable_employee || '') === String(this.personnel.find(person => String(person.id) === String(this.form.returned_by))?.full_name || '') &&
-        !returnedReceiptIds.has(String(receipt.id)) &&
-        !itemsWithUnlinkedReturns.has(String(receipt.item_id))
+      const selectedEmployee = this.personnel.find(
+        person => String(person.id) === String(this.form.returned_by)
       )
+      const seenProperties = new Set()
+
+      return this.receipts.filter(receipt => {
+        if (
+          receipt.status !== 'Issued' ||
+          String(receipt.items?.accountable_employee || '') !== String(selectedEmployee?.full_name || '') ||
+          returnedReceiptIds.has(String(receipt.id)) ||
+          itemsWithUnlinkedReturns.has(String(receipt.item_id))
+        ) {
+          return false
+        }
+
+        // One selectable row per physical property, even if old receipts still
+        // exist for the same item/property number.
+        const propertyKey = String(
+          receipt.items?.property_number || receipt.item_id || receipt.id
+        ).trim()
+
+        if (seenProperties.has(propertyKey)) return false
+        seenProperties.add(propertyKey)
+        return true
+      })
     },
 
     groupedReturns() {
