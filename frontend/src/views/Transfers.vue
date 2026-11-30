@@ -1489,7 +1489,7 @@ body{font-size:9px}
         const parsed = new Date(value + 'T00:00:00')
         return Number.isNaN(parsed.getTime()) ? esc(value) : parsed.toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })
       }
-      const classifications = '<span class="classification-option">☑ TRANSFER</span>'
+      const classifications = '<span class="classification-option">☐ NEW</span><span class="classification-option">☐ RENEWAL</span><span class="classification-option">☐ UPDATING</span><span class="classification-option">☑ TRANSFER</span><span class="classification-option">☐ CLEARANCE-w/ Retain Accountability</span><span class="classification-option">☐ RETURNED</span>'
       const rows = data.receipts.map(receipt => {
         const item = receipt.items || {}
         const qty = Number(receipt.quantity || 1)
