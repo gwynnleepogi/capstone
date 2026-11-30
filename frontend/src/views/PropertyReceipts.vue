@@ -497,8 +497,7 @@ export default {
       currentPage: 1,
       pageSize: 10,
       items: [],
-      offices: [],
-      personnel: [],
+      offices: [],      personnel: [],
 
       fundClusterOptions: [
         'AF-1', 'AF-2', 'AF-3', 'AF-DBM PS/BID',
@@ -997,8 +996,7 @@ export default {
 
     editReceipt(receipt) {
       this.editing = true
-      this.form = {
-        id: receipt.id,
+      this.form = {        id: receipt.id,
         item_id: '',
         receipt_type: this.getReceiptTypeForItem(this.getReceiptItem(receipt)),
         receipt_number: receipt.receipt_number || '',
@@ -1497,8 +1495,11 @@ export default {
 
     printRIS(receipt, details = {}, targetWindow = null) {
       const pageSize = this.getPrintPageSize(details)
-      if (!pageSize) return
-      const item = this.getReceiptItem(receipt)
+      if (!pageSize) return      const printItems = (receipt.batchItems || [receipt]).map(row => ({
+        receipt: row,
+        item: this.getReceiptItem(row)
+      }))
+      const item = printItems[0]?.item || this.getReceiptItem(receipt)
       const office = receipt.offices || {}
       const escape = value => this.escapeHtml(value === null || value === undefined || value === '' ? '-' : value)
       const formatSignatureDate = value => {
@@ -1526,18 +1527,28 @@ export default {
       const division = escape(details.division || receipt.division)
       const responsibilityCenter = escape(details.responsibilityCenter || receipt.responsibility_center || item.responsibility_center || '-')
       const fundCluster = escape(details.fundCluster || receipt.fund_cluster)
-      const description = escape(item.description || receipt.description)
-      const stockNumber = escape(item.stock_number || item.property_number || item.stock_no)
-      const quantityRequested = escape(receipt.quantity_requested ?? receipt.quantity)
-      const quantityIssued = escape(this.getQuantityIssued(receipt) || receipt.quantity_issued || '-')
-      
-      const requestedQuantity = Number(receipt.quantity_requested ?? this.getQuantityIssued(receipt))
-      const availableQuantity = Number(item.quantity_available ?? item.quantity ?? item.stock_balance)
-      const stockWasAvailableWhenIssued = receipt.status === 'Issued'
-      const stockIsAvailable = stockWasAvailableWhenIssued || (item.status === 'Available' && Number.isFinite(availableQuantity) && Number.isFinite(requestedQuantity) && availableQuantity >= requestedQuantity)
+      const responsibilityCenter = escape(details.responsibilityCenter || receipt.responsibility_center || item.responsibility_center || '-')
+      const fundCluster = escape(details.fundCluster || receipt.fund_cluster)
+      const risRowsMarkup = printItems.map(row => {
+        const rowReceipt = row.receipt
+        const rowItem = row.item
+        const requested = Number(rowReceipt.quantity_requested ?? rowReceipt.quantity ?? 1)
+        const issued = Number(this.getQuantityIssued(rowReceipt) || rowReceipt.quantity_issued || rowReceipt.quantity || 1)
+        const available = Number(rowItem.quantity_available ?? rowItem.quantity ?? rowItem.stock_balance)
+        const wasIssued = rowReceipt.status === 'Issued'
+        const isAvailable = wasIssued || (rowItem.status === 'Available' && Number.isFinite(available) && Number.isFinite(requested) && available >= requested)
+        return `<tr>
+          <td class="center">${escape(rowItem.stock_number || rowItem.property_number || rowItem.stock_no)}</td>
+          <td>${escape(rowItem.description || rowReceipt.description)}</td>
+          <td class="center">${escape(rowReceipt.quantity_requested ?? rowReceipt.quantity ?? 1)}</td>
+          <td class="center">${isAvailable ? '✓' : ''}</td>
+          <td class="center">${isAvailable ? '' : '✓'}</td>
+          <td class="center">${escape(issued)}</td>
+          <td>${escape(rowReceipt.remarks)}</td>
+        </tr>`
+      }).join('')
       
       const purpose = escape(details.purpose || receipt.purpose || receipt.remarks)
-      const remarks = escape(receipt.remarks)
 
       printWindow.document.write(`
         <!DOCTYPE html>
@@ -1634,15 +1645,7 @@ export default {
                 <tr><th>Yes</th><th>No</th><th>QTY</th><th>Remarks</th></tr>
               </thead>
               <tbody>
-                <tr>
-                  <td class="center">${stockNumber}</td>
-                  <td>${description}</td>
-                  <td class="center">${quantityRequested}</td>
-                  <td class="center">${stockIsAvailable ? '✓' : ''}</td>
-                  <td class="center">${stockIsAvailable ? '' : '✓'}</td>
-                  <td class="center">${quantityIssued}</td>
-                  <td>${remarks}</td>
-                </tr>
+                ${risRowsMarkup}
                 <tr><td colspan="7" class="center"><strong>***Nothing Follows***</strong></td></tr>
               </tbody>
             </table>
