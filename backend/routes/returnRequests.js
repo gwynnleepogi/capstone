@@ -243,10 +243,6 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Please select at least one property to return.' })
     }
 
-    if (!return_reason) {
-      return res.status(400).json({ error: 'Please explain why the property is unserviceable.' })
-    }
-
     if (return_purpose && !['Repair', 'Disposal'].includes(return_purpose)) {
       return res.status(400).json({ error: 'Please select a valid property purpose.' })
     }
