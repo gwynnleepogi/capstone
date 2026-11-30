@@ -600,7 +600,7 @@ export default {
         item_ids: [],
         employee_name: '',
         transaction_type: 'Acquisition',
-        receipt_type: 'PAR',
+        receipt_type: '',
         receipt_number: '',
         date_issued: '',
         remarks: ''
@@ -985,7 +985,7 @@ export default {
         item_ids: [],
         employee_name: '',
         transaction_type: 'Acquisition',
-        receipt_type: 'PAR',
+        receipt_type: '',
         receipt_number: '',
         date_issued: new Date().toISOString().split('T')[0],
         remarks: ''
