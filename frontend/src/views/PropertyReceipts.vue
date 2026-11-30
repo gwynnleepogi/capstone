@@ -1072,9 +1072,6 @@ export default {
             if (!response.ok) throw new Error(data.error || 'Failed to save receipt')
           }
         }
-        }
-
-
 
         window.dispatchEvent(new Event('receipts-updated'))
         const modal = Modal.getOrCreateInstance(document.getElementById('receiptModal'))
