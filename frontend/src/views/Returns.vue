@@ -282,23 +282,41 @@
                   Issued Receipt <span class="text-danger">*</span>
                 </label>
 
-                <select
-                  v-if="!editing"
-                  class="form-select"
-                  v-model="form.property_receipt_id"
-                  required
-                >
-                  <option value="">Select an issued receipt</option>
-
-                  <option
-                    v-for="receipt in eligibleReceipts"
-                    :key="receipt.id"
-                    :value="String(receipt.id)"
+                <div v-if="!editing" class="position-relative">
+                  <input
+                    type="text"
+                    class="form-control"
+                    v-model="receiptSearch"
+                    placeholder="Search receipt number, property, or property number..."
+                    autocomplete="off"
+                    required
+                    @focus="showReceiptOptions = true"
+                    @input="onReceiptSearch"
                   >
-                    {{ receipt.receipt_number }} — {{ receipt.items?.description || 'Item' }}
-                    ({{ receipt.quantity }})
-                  </option>
-                </select>
+                  <div
+                    v-if="showReceiptOptions"
+                    class="list-group position-absolute w-100 shadow"
+                    style="max-height: 220px; overflow-y: auto; z-index: 1056;"
+                  >
+                    <button
+                      v-for="receipt in filteredEligibleReceipts"
+                      :key="receipt.id"
+                      type="button"
+                      class="list-group-item list-group-item-action"
+                      :class="{ active: form.property_receipt_id === String(receipt.id) }"
+                      @click="selectReceipt(receipt)"
+                    >
+                      {{ receipt.receipt_number }} — {{ receipt.items?.description || 'Item' }}
+                      ({{ receipt.quantity }})
+                      <div class="small" :class="form.property_receipt_id === String(receipt.id) ? 'text-white' : 'text-muted'">
+                        {{ receipt.items?.property_number || '' }}
+                      </div>
+                    </button>
+                    <div v-if="filteredEligibleReceipts.length === 0" class="list-group-item text-muted">
+                      No matching issued receipts.
+                    </div>
+                  </div>
+                </div>
 
                 <div v-else class="form-control-plaintext">
                   {{ selectedReceipt?.receipt_number || 'Receipt details unavailable' }}
@@ -805,6 +823,8 @@ export default {
     return {
       returns: [],
       receipts: [],
+      receiptSearch: '',
+      showReceiptOptions: false,
       personnel: [],
       offices: [],
       selectedReturn: null,
@@ -882,6 +902,16 @@ export default {
       return this.receipts.find(
         receipt => String(receipt.id) === String(this.form.property_receipt_id)
       ) || null
+    },
+
+    filteredEligibleReceipts() {
+      const query = String(this.receiptSearch || '').toLowerCase().trim()
+      if (!query) return this.eligibleReceipts
+      return this.eligibleReceipts.filter(receipt => [
+        receipt.receipt_number,
+        receipt.items?.description,
+        receipt.items?.property_number
+      ].some(value => String(value || '').toLowerCase().includes(query)))
     },
 
     eligibleReceipts() {
@@ -1253,8 +1283,21 @@ export default {
       Modal.getOrCreateInstance(modalElement).show()
     },
 
+    onReceiptSearch() {
+      this.form.property_receipt_id = ''
+      this.showReceiptOptions = true
+    },
+
+    selectReceipt(receipt) {
+      this.form.property_receipt_id = String(receipt.id)
+      this.receiptSearch = `${receipt.receipt_number} — ${receipt.items?.description || 'Item'} (${receipt.quantity})`
+      this.showReceiptOptions = false
+    },
+
     openAddModal() {
       this.editing = false
+      this.receiptSearch = ''
+      this.showReceiptOptions = false
 
       this.form = {
         id: null,
