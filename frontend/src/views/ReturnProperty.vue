@@ -195,17 +195,6 @@
               <div class="form-text">All returned properties are recorded as unserviceable.</div>
             </div>
 
-            <div>
-              <label class="form-label">Reason for Unserviceable Condition <span class="text-danger">*</span></label>
-              <textarea
-                v-model.trim="form.remarks"
-                class="form-control"
-                rows="2"
-                maxlength="1000"
-                placeholder="Explain why this property is unserviceable."
-                required
-              ></textarea>
-            </div>
           </div>
 
           <div class="card-footer bg-white text-end">
@@ -373,7 +362,7 @@ export default {
             property_receipt_ids: this.selectedReceipts.map(receipt => receipt.id),
             ...this.form,
             condition_declared: 'Unserviceable',
-            return_reason: this.form.remarks.trim()
+            return_reason: ''
           })
         })
 
