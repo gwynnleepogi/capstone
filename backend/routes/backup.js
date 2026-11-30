@@ -7,11 +7,13 @@ const {
   adminCredentialsError
 } = require('../supabaseAdmin')
 
-// Only office records and property records are included in backups.
+// Restore parent records before child transaction records.
+// item_returns and item_transfers reference property_receipts.
 // The database stores properties in the "items" table.
 const BACKUP_TABLES = [
   'offices',
   'items',
+  'property_receipts',
   'item_returns',
   'item_transfers'
 ]
