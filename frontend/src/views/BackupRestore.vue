@@ -3,7 +3,7 @@
     <div class="mb-4">
       <h1 class="h3 mb-1">Backup &amp; Restore</h1>
       <p class="text-secondary mb-0">
-        Download or restore a backup containing properties, offices, returns, and transfers.
+        Download or restore a backup containing properties, offices, receipts, returns, and transfers.
       </p>
     </div>
 
@@ -19,12 +19,12 @@
               <div class="backup-icon"><i class="bi bi-cloud-download"></i></div>
               <div>
                 <h2 class="h5 mb-1">Create Backup</h2>
-                <p class="text-secondary small mb-0">Download your properties, offices, returns, and transfers.</p>
+                <p class="text-secondary small mb-0">Download your properties, offices, receipts, returns, and transfers.</p>
               </div>
             </div>
 
             <p class="small text-secondary">
-              The backup contains property records, office records, return records, and transfer records.
+              The backup contains property records, office records, receipt records, return records, and transfer records.
               Property records are stored in the items table.
             </p>
 
@@ -49,7 +49,7 @@
               <div class="backup-icon"><i class="bi bi-cloud-upload"></i></div>
               <div>
                 <h2 class="h5 mb-1">Restore Backup</h2>
-                <p class="text-secondary small mb-0">Add or update properties, offices, returns, and transfers using a backup file.</p>
+                <p class="text-secondary small mb-0">Add or update properties, offices, receipts, returns, and transfers using a backup file.</p>
               </div>
             </div>
 
@@ -72,7 +72,7 @@
 
             <div class="alert alert-warning small">
               <strong>Important:</strong> Restore first downloads a safety backup of the current
-              property, office, return, and transfer records. It then adds missing records and updates records with matching IDs.
+              property, office, receipt, return, and transfer records. It then adds missing records and updates records with matching IDs.
               It does not delete records that are not in the selected file.
             </div>
 
@@ -97,8 +97,8 @@
         <ul class="small text-secondary mb-0">
           <li>Only an Administrator can open this page and use these actions.</li>
           <li>Keep backup files in a safe place. They may contain staff and system records.</li>
-          <li>This backup includes properties, offices, returns, and transfers. It does not include users, requests, receipts, audit logs, Supabase Auth passwords or uploaded Storage files.</li>
-          <li>Restoring this file only adds or updates the four included record types. It does not delete records missing from the backup.</li>
+          <li>This backup includes properties, offices, receipts, returns, and transfers. It does not include users, requests, receipts, audit logs, Supabase Auth passwords or uploaded Storage files.</li>
+          <li>Restoring this file only adds or updates the five included record types. It does not delete records missing from the backup.</li>
           <li>For a full database backup, also use a PostgreSQL backup from a trusted administrator environment.</li>
         </ul>
       </div>
