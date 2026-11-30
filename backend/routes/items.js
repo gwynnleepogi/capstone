@@ -479,7 +479,11 @@ router.put('/:id', async (req, res) => {
         cost: Number(cost ?? 0),
         quantity: itemQuantity,
         acquisition_date: acquisition_date || null,
-        classification: classification || 'PAR',
+        classification: Number(cost ?? 0) >= 50000
+          ? 'PAR'
+          : Number(cost ?? 0) >= 5000
+            ? 'ICS High'
+            : 'ICS Low',
         condition: itemCondition,
 
         // Never set a property to Available. A returned property remains
