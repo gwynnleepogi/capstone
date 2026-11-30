@@ -136,7 +136,7 @@
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Employee</label>
                 <div class="position-relative">
-                  <input class="form-control" type="search" v-model="employeeSearch" placeholder="Search employee name..." autocomplete="off" required @focus="showEmployeeOptions = true" @input="selectReceiptEmployee('')" @keydown.esc="showEmployeeOptions = false">
+                  <input class="form-control" type="search" v-model="employeeSearch" placeholder="Search employee name..." autocomplete="off" required @focus="showEmployeeOptions = true" @input="onReceiptEmployeeSearch" @keydown.esc="showEmployeeOptions = false">
                   <div v-if="showEmployeeOptions" class="list-group position-absolute w-100 shadow" style="z-index:1080;max-height:220px;overflow-y:auto;">
                     <button v-for="name in filteredAssignedEmployeeNames" :key="name" type="button" class="list-group-item list-group-item-action text-start" @mousedown.prevent="selectReceiptEmployee(name)">{{ name }}</button>
                     <div v-if="!filteredAssignedEmployeeNames.length" class="list-group-item text-muted">No matching employees.</div>
@@ -991,6 +991,13 @@ export default {
       } catch (error) {
         console.log(error)
       }
+    },
+
+    onReceiptEmployeeSearch() {
+      this.form.employee_name = ''
+      this.form.item_ids = []
+      this.propertySearch = ''
+      this.showEmployeeOptions = true
     },
 
     selectReceiptEmployee(name) {
