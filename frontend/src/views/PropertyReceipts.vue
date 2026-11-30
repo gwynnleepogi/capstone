@@ -135,10 +135,14 @@
               <!-- EMPLOYEE FIRST -->
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Employee</label>
-                <select class="form-select" v-model="form.employee_name" @change="form.item_ids = []" required>
-                  <option value="">Select employee first</option>
-                  <option v-for="name in assignedEmployeeNames" :key="name" :value="name">{{ name }}</option>
-                </select>
+                <div class="position-relative">
+                  <input class="form-control" type="search" v-model="employeeSearch" placeholder="Search employee name..." autocomplete="off" required @focus="showEmployeeOptions = true" @input="selectReceiptEmployee('')" @keydown.esc="showEmployeeOptions = false">
+                  <div v-if="showEmployeeOptions" class="list-group position-absolute w-100 shadow" style="z-index:1080;max-height:220px;overflow-y:auto;">
+                    <button v-for="name in filteredAssignedEmployeeNames" :key="name" type="button" class="list-group-item list-group-item-action text-start" @mousedown.prevent="selectReceiptEmployee(name)">{{ name }}</button>
+                    <div v-if="!filteredAssignedEmployeeNames.length" class="list-group-item text-muted">No matching employees.</div>
+                  </div>
+                </div>
+                <small v-if="form.employee_name" class="text-muted">Selected: {{ form.employee_name }}</small>
               </div>
 
               <!-- RECEIPT TYPE SECOND -->
@@ -169,8 +173,9 @@
               <!-- SELECT ITEMS AFTER EMPLOYEE AND TYPE -->
               <div v-if="!editing && form.transaction_type === 'Acquisition'" class="mb-3">
                 <label class="form-label">Select Properties to Include</label>
+                <input v-model.trim="propertySearch" type="search" class="form-control mb-2" placeholder="Search property number or description..." aria-label="Search properties">
                 <div class="border rounded p-2" style="max-height:260px;overflow-y:auto">
-                  <label v-for="item in receiptTypeItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
+                  <label v-for="item in filteredReceiptTypeItems" :key="item.id" class="d-flex gap-2 align-items-start p-2 border-bottom">
                     <input class="form-check-input mt-1" type="checkbox" :value="String(item.id)" v-model="form.item_ids">
                     <span><strong>{{ item.property_number || 'No property number' }}</strong> — {{ item.description || 'Unnamed property' }}<small class="d-block text-muted">₱{{ formatAmount(item.cost) }}</small></span>
                   </label>
@@ -487,6 +492,9 @@ export default {
     return {
       receipts: [],
       receiptSearch: '',
+      employeeSearch: '',
+      showEmployeeOptions: false,
+      propertySearch: '',
       receiptTypeFilter: '',
       receiptStatusFilter: '',
       receiptSortKey: 'date_issued',
@@ -716,6 +724,19 @@ export default {
       if (!this.form.employee_name || !this.form.receipt_type) return []
       return this.assignedReceiptItems.filter(item =>
         this.getReceiptTypeForItem(item) === this.form.receipt_type
+      )
+    },
+
+    filteredAssignedEmployeeNames() {
+      const search = this.employeeSearch.trim().toLowerCase()
+      return this.assignedEmployeeNames.filter(name => name.toLowerCase().includes(search))
+    },
+
+    filteredReceiptTypeItems() {
+      const search = this.propertySearch.trim().toLowerCase()
+      return this.receiptTypeItems.filter(item =>
+        String(item.property_number || '').toLowerCase().includes(search) ||
+        String(item.description || '').toLowerCase().includes(search)
       )
     },
 
@@ -972,8 +993,19 @@ export default {
       }
     },
 
+    selectReceiptEmployee(name) {
+      this.form.employee_name = name
+      this.form.item_ids = []
+      this.propertySearch = ''
+      this.employeeSearch = name
+      this.showEmployeeOptions = false
+    },
+
     openAddModal() {
       this.editing = false
+      this.employeeSearch = ''
+      this.showEmployeeOptions = false
+      this.propertySearch = ''
       this.form = {
         id: null,
         item_id: '',
