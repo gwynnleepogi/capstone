@@ -398,7 +398,6 @@ export default {
       if (this.invalidDateRange) {
         return [];
       }
-
       const category = this.reportToPrint === 'issuance'
         ? 'Issuance'
         : 'Acquisition';
@@ -797,7 +796,6 @@ export default {
           this.reportRows.forEach(item => {
             const propertyKey = String(item.propertyNumber || '').trim();
             const key = propertyKey || String(item.id || item.reference || '');
-
             if (!groupedRows.has(key)) {
               groupedRows.set(key, {
                 ...item,
@@ -1198,7 +1196,6 @@ export default {
               }
 
               .fund span { margin-left: 6px; }
-
               table.report {
                 width: 100%;
                 border-collapse: collapse;
@@ -1597,7 +1594,6 @@ export default {
           { url: '/api/receipts', type: 'receipts' },
           { url: '/api/returns', type: 'returns' }
         ];
-
         const results = await Promise.all(
           endpoints.map(async endpoint => {
             const response = await fetch(endpoint.url, {
@@ -1647,8 +1643,24 @@ export default {
         // ACQUISITIONS:
         // Use the actual acquisition_date.
         // Do not substitute created_at for the acquisition date.
+        const transferredItemIds = new Set(
+          receipts
+            .filter(receipt => String(receipt.transaction_type || '').toLowerCase() === 'transfer')
+            .map(receipt => String(receipt.item_id))
+        );
+
+        const currentTransferReceipts = receipts.filter(receipt =>
+          String(receipt.transaction_type || '').toLowerCase() === 'transfer' &&
+          String(receipt.status || '').toLowerCase() === 'issued'
+        );
+
+        // Keep original acquisition records in the database, but show a fresh
+        // acquisition entry in this report for the current transfer assignment.
         const itemMovements = items
-          .filter(item => this.getAcquisitionDate(item))
+          .filter(item =>
+            this.getAcquisitionDate(item) &&
+            !transferredItemIds.has(String(item.id || item.item_id))
+          )
           .map(item => ({
             id: 'item-' + (item.id || item.item_id),
             date: this.getAcquisitionDate(item),
@@ -1697,11 +1709,39 @@ export default {
               ''
           }));
 
+        const transferAcquisitionMovements = currentTransferReceipts.map(receipt => {
+          const item = this.getRelatedRecord(receipt.items);
+          return {
+            id: 'transfer-acquisition-' + (receipt.id || receipt.receipt_id),
+            date: this.getIssuanceDate(receipt),
+            propertyNumber: item.property_number || receipt.property_number || '',
+            description: item.description || receipt.description || '',
+            category: 'Acquisition',
+            quantity: 1,
+            reference: receipt.receipt_number || '',
+            person: item.supplier || '',
+            rcCode: item.responsibility_center || '',
+            unit: this.cleanUnit(item.unit || item.unit_of_measure),
+            unitCost: Number(item.cost ?? item.unit_cost ?? 0),
+            specs: [item.model_number, item.serial_number].filter(Boolean).join(' / '),
+            article: item.article || '',
+            itemNo: item.item_no || item.item_number || item.stock_no || '',
+            drNumber: item.dr_ci_si_number || '',
+            poNumber: item.po_number || '',
+            supplier: item.supplier || '',
+            remarks: receipt.remarks || item.remarks || '',
+            fundCluster: item.fund_cluster || receipt.fund_cluster || ''
+          };
+        });
+
         // ISSUANCES:
         // Use date_issued from the receipt.
         // Item and requester details come from the receipt relationships.
         const receiptMovements = receipts
-          .filter(receipt => this.getIssuanceDate(receipt))
+          .filter(receipt =>
+            this.getIssuanceDate(receipt) &&
+            String(receipt.status || '').toLowerCase() !== 'transferred'
+          )
           .map(receipt => {
             const item = this.getRelatedRecord(receipt.items);
             const receiptUser = this.getRelatedRecord(receipt.users);
@@ -1832,6 +1872,7 @@ export default {
 
         this.movements = [
           ...itemMovements,
+          ...transferAcquisitionMovements,
           ...receiptMovements,
           ...returnMovements
         ];
@@ -1997,7 +2038,6 @@ export default {
 .in-count {
   color: #2f5d3a;
 }
-
 .out-count {
   color: #b91c1c;
 }
@@ -2397,8 +2437,7 @@ th {
   }
 
   .print-picker-header,
-  .print-picker-options,
-  .print-report-filters {
+  .print-picker-options,  .print-report-filters {
     padding-right: 16px;
     padding-left: 16px;
   }
