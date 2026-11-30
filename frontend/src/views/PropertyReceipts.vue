@@ -329,14 +329,6 @@
                   </select>
                 </div>
                 <div class="col-md-6"><label class="form-label">Division</label><input class="form-control" v-model.trim="risForm.division"></div>
-                <div class="col-md-6">
-                  <label class="form-label">Office</label>
-                  <SearchableSelect
-                    v-model="risForm.officeName"
-                    :options="risOfficeOptions"
-                    placeholder="Search or select office"
-                  />
-                </div>
                 <div class="col-md-6"><label class="form-label">Responsibility Center</label><input class="form-control" v-model.trim="risForm.responsibilityCenter" placeholder="Defaults to the property record"></div>
                 <div class="col-12"><label class="form-label">Purpose</label><textarea class="form-control" v-model.trim="risForm.purpose" rows="2"></textarea></div>
                 
@@ -1250,7 +1242,6 @@ export default {
       this.risForm = {
         fundCluster: item.fund_cluster || '',
         division: receipt.division || '',
-        officeName: item.offices?.office_name || item.office_name || receipt.offices?.office_name || receipt.office_name || '',
         responsibilityCenter: this.getReceiptItem(receipt).responsibility_center || receipt.responsibility_center || '',
         purpose: receipt.purpose || receipt.remarks || '',
         requestedBy,
@@ -1532,7 +1523,6 @@ export default {
       }
 
       const receiptNumber = escape(receipt.receipt_number)
-      const officeName = escape(details.officeName || office.office_name || receipt.office_name)
       const division = escape(details.division || receipt.division)
       const responsibilityCenter = escape(details.responsibilityCenter || receipt.responsibility_center || item.responsibility_center || '-')
       const fundCluster = escape(details.fundCluster || receipt.fund_cluster)
@@ -1628,7 +1618,6 @@ export default {
                 </tr>
                 <tr>
                   <td colspan="3"><strong>Division:</strong> ${division}</td>
-                  <td colspan="3"><strong>Office:</strong> ${officeName}</td>
                 </tr>
               </tbody>
             </table>
