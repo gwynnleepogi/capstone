@@ -158,7 +158,7 @@
                   input-id="assignedReceiptSearch"
                 />
                 <small class="text-muted">
-                  Only issued properties assigned to an accountable employee and not marked Unserviceable are eligible.
+                  Properties assigned to an accountable employee are eligible, except those marked Unserviceable.
                   <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="getItems">Refresh list</button>
                 </small>
               </div>
@@ -671,13 +671,9 @@ export default {
     },
 
     assignedReceiptItems() {
-      const receiptedItemIds = new Set(this.receipts.map(receipt => String(receipt.item_id)))
-
       return this.items.filter(item =>
-        String(item.status || '').trim().toLowerCase() === 'issued' &&
         String(item.condition || '').trim().toLowerCase() !== 'unserviceable' &&
-        String(item.accountable_employee || '').trim() &&
-        !receiptedItemIds.has(String(item.id))
+        String(item.accountable_employee || '').trim()
       )
     },
 
