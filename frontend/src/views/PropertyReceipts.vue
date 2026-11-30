@@ -1527,8 +1527,6 @@ export default {
       const division = escape(details.division || receipt.division)
       const responsibilityCenter = escape(details.responsibilityCenter || receipt.responsibility_center || item.responsibility_center || '-')
       const fundCluster = escape(details.fundCluster || receipt.fund_cluster)
-      const responsibilityCenter = escape(details.responsibilityCenter || receipt.responsibility_center || item.responsibility_center || '-')
-      const fundCluster = escape(details.fundCluster || receipt.fund_cluster)
       const risRowsMarkup = printItems.map(row => {
         const rowReceipt = row.receipt
         const rowItem = row.item
