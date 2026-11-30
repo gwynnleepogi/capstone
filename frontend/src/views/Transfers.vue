@@ -1357,7 +1357,7 @@ export default {
         const propertyItem = property.items || {}
         const propertyReceipt = property.property_receipts || {}
         const propertyAmount = Number(propertyItem.cost || 0) * Number(propertyReceipt.quantity || 1)
-        return `<tr><td class="center">${esc(formatDate(propertyItem.acquisition_date))}</td><td class="center">${esc(propertyItem.property_number || '')}</td><td>${esc(propertyItem.description || '')}</td><td class="right">${propertyAmount.toLocaleString('en-PH',{minimumFractionDigits:2})}</td><td class="center">${esc(property.condition_after_transfer || propertyItem.condition || '-')}</td></tr>`
+        return `<tr><td class="center">${esc(formatDate(propertyItem.acquisition_date))}</td><td class="center">${esc(propertyItem.property_number || '')}</td><td>${esc(propertyItem.description || '')}</td><td class="right">${propertyAmount.toLocaleString('en-PH',{minimumFractionDigits:2})}</td><td class="center"></td></tr>`
       }).join('')
       const blankRows = Array.from({ length: Math.max(0, 9 - transferProperties.length) }, () => '<tr><td></td><td></td><td></td><td></td><td></td></tr>').join('')
       const paperSizes = { long: '8.5in 13in', legal: '8.5in 14in', letter: '8.5in 11in', a4: '210mm 297mm' }
