@@ -432,17 +432,11 @@ router.delete('/:id', async (req, res) => {
           quantity: receipt.quantity,
           date_issued: receipt.date_issued,
           status: receipt.status,
-          inventory_quantity: item?.quantity,
-          inventory_status: item?.status,
           accountable_employee: item?.accountable_employee,
         }),
         JSON.stringify({
           description: item?.description,
           property_number: item?.property_number,
-          inventory_quantity: item
-            ? Number(item.quantity || 0) + Number(receipt.quantity)
-            : null,
-          inventory_status: item ? 'Returned' : null,
           accountable_employee: item ? null : undefined,
         }),
         `Deleted receipt ${receipt.receipt_number}`,
