@@ -144,7 +144,21 @@ router.get('/eligible', async (req, res) => {
       'id, description, property_number, serial_number, condition, status, cost, responsibility_center, office_name'
     )
 
-    res.json(open.map(r => ({ ...r, items: items[r.item_id] || null })))
+    // Show each physical property only once, even if duplicate receipt rows
+    // exist for the same property number. Receipts are newest-first, so the
+    // first eligible row is the latest one available to return.
+    const seenPropertyNumbers = new Set()
+    const uniqueOpen = open.filter(receipt => {
+      const item = items[receipt.item_id] || null
+      const propertyNumber = String(item?.property_number || '').trim()
+      const key = propertyNumber || String(receipt.item_id)
+
+      if (seenPropertyNumbers.has(key)) return false
+      seenPropertyNumbers.add(key)
+      return true
+    })
+
+    res.json(uniqueOpen.map(r => ({ ...r, items: items[r.item_id] || null })))
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
