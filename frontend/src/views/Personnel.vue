@@ -662,6 +662,88 @@
       </div>
     </div>
   </div>
+    <div
+      v-if="pendingDeletePerson"
+      class="modal fade show d-block admin-transfer-modal"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="adminTransferModalLabel"
+      @click.self="closeAdminTransferModal"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 id="adminTransferModalLabel" class="modal-title">Transfer Administrator Access</h5>
+            <button type="button" class="btn-close" aria-label="Close" @click="closeAdminTransferModal"></button>
+          </div>
+          <div class="modal-body">
+            <p v-if="!selectedReplacementAdminId" class="text-muted">
+              Select the account that will receive Administrator access before deleting
+              {{ pendingDeletePerson.full_name }}.
+            </p>
+            <div v-if="!selectedReplacementAdminId">
+              <input
+                v-model="adminTransferSearch"
+                type="search"
+                class="form-control mb-3"
+                placeholder="Search personnel by name or email..."
+                aria-label="Search personnel accounts"
+              >
+              <div class="list-group admin-transfer-account-list">
+                <label
+                  v-for="account in filteredAdminTransferAccounts"
+                  :key="account.id"
+                  class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+                  :class="{ active: String(selectedReplacementAdminId) === String(account.id) }"
+                >
+                  <input
+                    v-model="selectedReplacementAdminId"
+                    class="form-check-input flex-shrink-0"
+                    type="radio"
+                    name="replacementAdministrator"
+                    :value="String(account.id)"
+                  >
+                  <span class="flex-grow-1">
+                    <strong class="d-block">{{ account.full_name }}</strong>
+                    <small>{{ account.email }}</small>
+                  </span>
+                  <span class="badge bg-secondary">{{ account.role }}</span>
+                </label>
+                <div v-if="filteredAdminTransferAccounts.length === 0" class="list-group-item text-muted text-center py-4">
+                  No matching accounts found.
+                </div>
+              </div>
+            </div>
+            <div v-else class="alert alert-warning mb-0">
+              <h6 class="alert-heading">Confirm Administrator transfer</h6>
+              Administrator access will be transferred to
+              <strong>{{ selectedReplacementAdmin.full_name }}</strong>
+              ({{ selectedReplacementAdmin.email }}), and
+              <strong>{{ pendingDeletePerson.full_name }}</strong> will be deleted.
+              This action cannot be undone.
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @click="closeAdminTransferModal">Cancel</button>
+            <button
+              v-if="!selectedReplacementAdminId"
+              type="button"
+              class="btn btn-success"
+              :disabled="!selectedReplacementAdminId"
+              @click="selectedReplacementAdminId = String(selectedReplacementAdminId)"
+            >Continue</button>
+            <button
+              v-else
+              type="button"
+              class="btn btn-danger"
+              @click="confirmAdminTransfer"
+            >Transfer Access &amp; Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
 </template>
 
 <script>
@@ -708,6 +790,11 @@ export default {
       assignedItems: [],
       itemsLoading: false,
       personnelSaving: false,
+      showAdminTransferModal: false,
+      eligibleAdminAccounts: [],
+      selectedReplacementAdminId: '',
+      pendingDeletePerson: null,
+      adminTransferSearch: '',
       personnelCreating: false,
       resettingPasswordId: null,
       resetPasswordResult: null,
@@ -738,6 +825,20 @@ export default {
   },
 
   computed: {
+    filteredAdminTransferAccounts() {
+      const query = this.adminTransferSearch.trim().toLowerCase()
+      return this.eligibleAdminAccounts.filter(account =>
+        String(account.full_name || '').toLowerCase().includes(query) ||
+        String(account.email || '').toLowerCase().includes(query)
+      )
+    },
+
+    selectedReplacementAdmin() {
+      return this.eligibleAdminAccounts.find(account =>
+        String(account.id) === String(this.selectedReplacementAdminId)
+      ) || null
+    },
+
     newPersonnelOfficeOptions() {
       return [...this.offices]
         .filter(office => office?.id && office.office_name)
@@ -1427,11 +1528,19 @@ export default {
       this.currentPage = 1
     },
 
+    closeAdminTransferModal() {
+      Modal.getInstance(document.getElementById('adminTransferModal'))?.hide()
+      this.pendingDeletePerson = null
+      this.eligibleAdminAccounts = []
+      this.selectedReplacementAdminId = ''
+      this.adminTransferSearch = ''
+    },
+
     async deletePersonnel(id) {
       const person = this.personnel.find(entry => String(entry.id) === String(id))
-      let replacementAdminId = ''
+      if (!person) return
 
-      if (person?.role === 'Administrator') {
+      if (person.role === 'Administrator') {
         const eligibleAccounts = this.personnel.filter(entry =>
           String(entry.id) !== String(id) &&
           ['Teacher', 'Non-Teaching Staff', 'Administrator'].includes(entry.role)
@@ -1444,40 +1553,46 @@ export default {
           return
         }
 
-        const accountList = eligibleAccounts.map((entry, index) =>
-          (index + 1) + '. ' + entry.full_name + ' (' + entry.email + ')'
-        ).join('\n')
-
-        const selectedNumber = window.prompt(
-          'Choose the account that will receive Administrator access. Enter its number:\n\n' + accountList
-        )
-
-        if (selectedNumber === null) return
-
-        const selectedIndex = Number(selectedNumber) - 1
-        if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= eligibleAccounts.length) {
-          window.dispatchEvent(new CustomEvent('show-toast', {
-            detail: 'Please enter a valid number from the list.'
-          }))
-          return
-        }
-
-        replacementAdminId = eligibleAccounts[selectedIndex].id
-
-        if (!window.confirm(
-          'Transfer Administrator access to ' + eligibleAccounts[selectedIndex].full_name +
-          ' and then delete ' + person.full_name + '?'
-        )) {
-          return
-        }
-      } else if (!window.confirm('Are you sure you want to delete this personnel?')) {
+        this.pendingDeletePerson = person
+        this.eligibleAdminAccounts = eligibleAccounts
+        this.selectedReplacementAdminId = ''
+        this.adminTransferSearch = ''
+        Modal.getOrCreateInstance(
+          document.getElementById('adminTransferModal')
+        ).show()
         return
       }
 
+      if (!window.confirm('Are you sure you want to delete this personnel?')) return
+      await this.performPersonnelDeletion(id, '')
+    },
+
+    async confirmAdminTransfer() {
+      if (!this.pendingDeletePerson || !this.selectedReplacementAdminId) return
+      const replacement = this.eligibleAdminAccounts.find(entry =>
+        String(entry.id) === String(this.selectedReplacementAdminId)
+      )
+      if (!replacement) return
+
+      const confirmed = window.confirm(
+        'Transfer Administrator access to ' + replacement.full_name +
+        ' and then delete ' + this.pendingDeletePerson.full_name + '?'
+      )
+      if (!confirmed) return
+
+      Modal.getInstance(document.getElementById('adminTransferModal'))?.hide()
+      await this.performPersonnelDeletion(
+        this.pendingDeletePerson.id,
+        this.selectedReplacementAdminId
+      )
+      this.pendingDeletePerson = null
+      this.eligibleAdminAccounts = []
+      this.selectedReplacementAdminId = ''
+    },
+
+    async performPersonnelDeletion(id, replacementAdminId) {
       try {
-        const requestOptions = {
-          method: 'DELETE'
-        }
+        const requestOptions = { method: 'DELETE' }
 
         if (replacementAdminId) {
           requestOptions.headers = { 'Content-Type': 'application/json' }
@@ -1486,34 +1601,22 @@ export default {
           })
         }
 
-        const response = await apiRequest(
-          '/api/personnel/' + id,
-          requestOptions
-        )
-
+        const response = await apiRequest('/api/personnel/' + id, requestOptions)
         const data = await response.json()
 
         if (!response.ok) {
-          throw new Error(
-            data.error || 'Failed to delete personnel'
-          )
+          throw new Error(data.error || 'Failed to delete personnel')
         }
 
         await this.getPersonnel()
-
-        window.dispatchEvent(
-          new CustomEvent('show-toast', {
-            detail: 'Personnel deleted successfully'
-          })
-        )
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: 'Personnel deleted successfully'
+        }))
       } catch (error) {
         console.log(error)
-
-        window.dispatchEvent(
-          new CustomEvent('show-toast', {
-            detail: error.message
-          })
-        )
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: error.message
+        }))
       }
     },
 
