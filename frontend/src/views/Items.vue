@@ -633,15 +633,6 @@
           </button>
           <button
             type="button"
-            class="btn btn-outline-success"
-            :disabled="downloadingDocument || !detailQrCode"
-            @click="downloadItemDocument"
-          >
-            <i class="bi bi-download me-1"></i>
-            {{ downloadingDocument ? 'Preparing document...' : 'Download DOCX' }}
-          </button>
-          <button
-            type="button"
             class="btn btn-outline-primary"
             :disabled="!detailQrCode"
             @click="printPropertyTag"
@@ -984,15 +975,6 @@
 
 <script>
 import logo from '@/assets/LOGO.png'
-import {
-  AlignmentType,
-  Document as DocxDocument,
-  HeadingLevel,
-  ImageRun,
-  Packer,
-  Paragraph,
-  TextRun,
-} from 'docx'
 import QRCode from 'qrcode'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
@@ -1120,7 +1102,6 @@ export default {
       showQrModal: false,
       qrCodeError: '',
       qrGenerating: false,
-      downloadingDocument: false,
       editingItem: null,
       deletingItemId: null,
       itemPendingDeletion: null,
@@ -2043,120 +2024,6 @@ export default {
         }
       } finally {
         this.qrGenerating = false
-      }
-    },
-
-    async downloadItemDocument() {
-      const item = this.detailItem
-
-      if (!item || !this.detailQrCode) {
-        window.dispatchEvent(new CustomEvent('show-toast', {
-          detail: 'The property QR code is not ready yet.',
-        }))
-        return
-      }
-
-      this.downloadingDocument = true
-
-      try {
-        const base64QrCode = this.detailQrCode.split(',')[1]
-
-        if (!base64QrCode) {
-          throw new Error('The property QR code is unavailable.')
-        }
-
-        const qrImage = Uint8Array.from(
-          atob(base64QrCode),
-          character => character.charCodeAt(0),
-        )
-
-        const itemDetails = [
-          ['Property Number', item.property_number || '-'],
-          ['Description', item.description || '-'],
-          ['Model Number', item.model_number || '-'],
-          ['Serial Number', item.serial_number || '-'],
-          [
-            'Unit Cost',
-            `PHP ${Number(item.cost || 0).toLocaleString('en-PH', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}`,
-          ],
-          ['Date Acquired', item.acquisition_date || '-'],
-          ['Classification', this.displayClassification(item.classification)],
-          ['Condition', item.condition || '-'],
-          ['Status', item.status || '-'],
-          ['Accountable Employee', item.accountable_employee || '-'],
-          ['Responsibility Center / Office', this.printResponsibilityCenter || item.responsibility_center || '-'],
-          ['Fund Cluster', item.fund_cluster || '-'],
-        ]
-
-        const documentFile = new DocxDocument({
-          sections: [
-            {
-              children: [
-                new Paragraph({
-                  text: 'Property Details',
-                  heading: HeadingLevel.TITLE,
-                }),
-                ...itemDetails.map(([label, value]) =>
-                  new Paragraph({
-                    children: [
-                      new TextRun({
-                        text: `${label}: `,
-                        bold: true,
-                      }),
-                      new TextRun(String(value)),
-                    ],
-                  }),
-                ),
-                new Paragraph({
-                  children: [
-                    new ImageRun({
-                      data: qrImage,
-                      transformation: {
-                        width: 220,
-                        height: 220,
-                      },
-                    }),
-                  ],
-                  alignment: AlignmentType.CENTER,
-                }),
-              ],
-            },
-          ],
-        })
-
-        const blob = await Packer.toBlob(documentFile)
-        const downloadUrl = URL.createObjectURL(blob)
-        const downloadLink = document.createElement('a')
-
-        const safePropertyNumber = (item.property_number || 'property')
-          .trim()
-          .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
-          .replace(/\s+/g, '-')
-          .replace(/[. ]+$/g, '')
-
-        downloadLink.href = downloadUrl
-        downloadLink.download = `property-${safePropertyNumber || 'property'}.docx`
-
-        document.body.appendChild(downloadLink)
-        downloadLink.click()
-        downloadLink.remove()
-
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
-
-        window.dispatchEvent(new CustomEvent('show-toast', {
-          detail: 'Property document downloaded successfully.',
-        }))
-      } catch (error) {
-        console.error('Failed to create property document:', error)
-
-        window.dispatchEvent(new CustomEvent('show-toast', {
-          detail: 'Failed to create the property document.',
-        }))
-      } finally {
-        this.downloadingDocument = false
       }
     },
 
