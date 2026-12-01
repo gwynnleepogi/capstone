@@ -727,9 +727,9 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" @click="closeAdminTransferModal">Cancel</button>
             <button
-              v-else
               type="button"
               class="btn btn-danger"
+              :disabled="!selectedReplacementAdminId"
               @click="confirmAdminTransfer"
             >Transfer Access &amp; Delete</button>
           </div>
