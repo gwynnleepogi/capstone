@@ -727,13 +727,6 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" @click="closeAdminTransferModal">Cancel</button>
             <button
-              v-if="!selectedReplacementAdminId"
-              type="button"
-              class="btn btn-success"
-              :disabled="!selectedReplacementAdminId"
-              @click="selectedReplacementAdminId = String(selectedReplacementAdminId)"
-            >Continue</button>
-            <button
               v-else
               type="button"
               class="btn btn-danger"
@@ -1557,9 +1550,11 @@ export default {
         this.eligibleAdminAccounts = eligibleAccounts
         this.selectedReplacementAdminId = ''
         this.adminTransferSearch = ''
-        Modal.getOrCreateInstance(
-          document.getElementById('adminTransferModal')
-        ).show()
+        this.$nextTick(() => {
+          Modal.getOrCreateInstance(
+            document.getElementById('adminTransferModal')
+          ).show()
+        })
         return
       }
 
