@@ -669,7 +669,7 @@ export default {
   /* Keep the interface at normal browser scale for easier reading. */
   --ui-zoom: 0.9;
   --app-forest: #4f7f52;
-  --app-leaf: #6f9c70;
+  --app-leaf: #2F5D3A;
   --app-gold: #e8c547;
   --app-sage: #8dab91;
   --app-alert-red: #c93640;
@@ -940,15 +940,15 @@ body {
 
 .sidebar .nav-link.router-link-active,
 .sidebar .nav-link.active {
-  border-color: #e8c547;
-  background: linear-gradient(105deg, #f8e28b, #e8c547);
-  color: #315535;
+  border-color: #2F5D3A;
+  background: #2F5D3A;
+  color: #fff;
   box-shadow: 0 3px 10px rgba(0, 0, 0, .1);
 }
 
-.sidebar .nav-link.router-link-active i,
+ .sidebar .nav-link.router-link-active i,
 .sidebar .nav-link.active i {
-  color: #315535;
+  color: #fff;
 }
 
 /* Sign Out at Bottom */
@@ -1096,8 +1096,8 @@ body {
 .content .table > thead > tr > th,
 .content .table > thead.table-dark > tr > th,
 .content .table.table-dark > thead > tr > th {
-  border-color: #6f9c70 !important;
-  background-color: #6f9c70 !important;
+  border-color: #2F5D3A !important;
+  background-color: #2F5D3A !important;
   color: #fff !important;
 }
 
@@ -1242,7 +1242,7 @@ body {
 }
 
 .content .audit-table thead th {
-  background-color: #6f9c70;
+  background-color: #2F5D3A;
 }
 
 .content .detail-field {
