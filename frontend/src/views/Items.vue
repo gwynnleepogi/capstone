@@ -2303,23 +2303,31 @@ h1 {
 }
 
 .table thead th {
-  background-color: #2f5d3a;
+  background-color: #4f8057;
   color: white;
   white-space: nowrap;
 }
 
 .sort-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0 1.15rem 0 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: 600;
-  white-space: nowrap;
+  text-align: left;
+  white-space: normal;
   cursor: pointer;
+}
+
+.sort-header .sort-icon {
+  position: absolute;
+  top: 0.15em;
+  right: 0;
+  white-space: nowrap;
 }
 
 .sort-header:hover {
