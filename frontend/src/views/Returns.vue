@@ -2082,6 +2082,10 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
   user-select: none;
 }
 
+.sortable i {
+  color: #fff !important;
+}
+
 .sortable:hover {
   background-color: #f8f9fa;
 }
