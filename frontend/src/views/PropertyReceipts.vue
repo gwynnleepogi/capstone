@@ -46,23 +46,23 @@
             <thead class="receipt-table-header">
               <tr>
                 <th class="sortable" @click="sortReceiptsBy('receipt_number')">
-                  Receipt Number <i :class="receiptSortIcon('receipt_number')"></i>
+                  <span class="sort-header-content">Receipt Number <i :class="receiptSortIcon('receipt_number')"></i></span>
                 </th>
                 <th class="sortable" @click="sortReceiptsBy('receipt_type')">
-                  Type <i :class="receiptSortIcon('receipt_type')"></i>
+                  <span class="sort-header-content">Type <i :class="receiptSortIcon('receipt_type')"></i></span>
                 </th>
                 <th>Transaction Type</th>
                 <th class="sortable" @click="sortReceiptsBy('item')">
-                  Item <i :class="receiptSortIcon('item')"></i>
+                  <span class="sort-header-content">Item <i :class="receiptSortIcon('item')"></i></span>
                 </th>
                 <th class="sortable" @click="sortReceiptsBy('issued_to')">
-                  Issued To <i :class="receiptSortIcon('issued_to')"></i>
+                  <span class="sort-header-content">Issued To <i :class="receiptSortIcon('issued_to')"></i></span>
                 </th>
                 <th class="sortable" @click="sortReceiptsBy('date_issued')">
-                  Date Issued <i :class="receiptSortIcon('date_issued')"></i>
+                  <span class="sort-header-content">Date Issued <i :class="receiptSortIcon('date_issued')"></i></span>
                 </th>
                 <th class="sortable" @click="sortReceiptsBy('status')">
-                  Current Status <i :class="receiptSortIcon('status')"></i>
+                  <span class="sort-header-content">Current Status <i :class="receiptSortIcon('status')"></i></span>
                 </th>
                 <th>Actions</th>
               </tr>
@@ -1866,6 +1866,17 @@ export default {
 .receipt-table-header th.sortable {
   cursor: pointer;
   user-select: none;
+}
+
+.receipt-table-header th.sortable .sort-header-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.receipt-table-header th.sortable i {
+  margin: 0 !important;
 }
 
 .receipt-table-header th.sortable i {
