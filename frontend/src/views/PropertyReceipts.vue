@@ -42,7 +42,17 @@
       </div>
       <div class="card-body">
         <div class="table-responsive">
-          <table class="table table-hover align-middle">
+          <table class="table table-hover align-middle receipt-list-table">
+            <colgroup>
+              <col class="receipt-col-number">
+              <col class="receipt-col-type">
+              <col class="receipt-col-transaction">
+              <col class="receipt-col-item">
+              <col class="receipt-col-issued">
+              <col class="receipt-col-date">
+              <col class="receipt-col-status">
+              <col class="receipt-col-actions">
+            </colgroup>
             <thead class="receipt-table-header">
               <tr>
                 <th class="sortable" @click="sortReceiptsBy('receipt_number')">
@@ -1849,8 +1859,32 @@ export default {
   min-height: 0;
 }
 
-.table th {
+.receipt-list-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.receipt-list-table .receipt-col-number { width: 17%; }
+.receipt-list-table .receipt-col-type { width: 7%; }
+.receipt-list-table .receipt-col-transaction { width: 13%; }
+.receipt-list-table .receipt-col-item { width: 18%; }
+.receipt-list-table .receipt-col-issued { width: 14%; }
+.receipt-list-table .receipt-col-date { width: 11%; }
+.receipt-list-table .receipt-col-status { width: 11%; }
+.receipt-list-table .receipt-col-actions { width: 9%; }
+
+.receipt-list-table th {
   white-space: nowrap;
+  padding-left: 0.55rem;
+  padding-right: 0.55rem;
+}
+
+.receipt-list-table td {
+  overflow-wrap: anywhere;
+}
+
+.receipt-list-table th.sortable .sort-header-content {
+  gap: 0.2rem;
 }
 
 .table td {
