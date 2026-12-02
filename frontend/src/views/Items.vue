@@ -697,7 +697,8 @@
           <small v-if="isLocalDevelopmentHost" class="text-warning d-block mt-2">
             For phone scanning, open this app using your laptop's Wi-Fi address, not localhost.
           </small>
-        </div>        <div class="card-footer d-flex justify-content-end gap-2">
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
           <button type="button" class="btn btn-secondary" @click="showQrModal = false">
             Close
           </button>
@@ -1396,7 +1397,8 @@ export default {
         <html>
           <head>
             <meta charset="utf-8">
-            <title>Property Tag - ${escape(item.property_number || 'Item')}</title>            <style>
+            <title>Property Tag - ${escape(item.property_number || 'Item')}</title>
+            <style>
               @page { size: 4in 2.8in; margin: 0; }
               * { box-sizing: border-box; }
               html, body { width: 4in; height: 2.8in; margin: 0; }
@@ -2095,6 +2097,7 @@ export default {
         if (!selectedEmployee && !isReturned) {
           throw new Error('Select an accountable employee from the existing user accounts.')
         }
+
         if (!String(this.editForm.office_name || '').trim()) throw new Error('Office is required.')
         if (!String(this.editForm.responsibility_center || '').trim()) throw new Error('Responsibility Center is required.')
 
@@ -2354,44 +2357,6 @@ h1 {
 .property-table-wrap > .property-table > thead > tr > th,
 .property-table-wrap > .property-table > tbody > tr > td {
   padding: 6px 8px;
-}
-
-/* Keep the desktop inventory table within the available page width. */
-@media (min-width: 768px) {
-  .property-table-wrap > .property-table {
-    width: 100%;
-    table-layout: fixed;
-  }
-
-  .property-table-wrap > .property-table th,
-  .property-table-wrap > .property-table td {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  .property-table-wrap > .property-table .sort-header {
-    white-space: normal;
-    text-align: left;
-  }
-
-  .property-table .cost-column {
-    min-width: 0;
-  }
-
-  .property-table .actions-column {
-    width: 9% !important;
-    min-width: 0 !important;
-  }
-
-  .property-table-wrap > .property-table th:nth-child(1) { width: 12%; }
-  .property-table-wrap > .property-table th:nth-child(2) { width: 12%; }
-  .property-table-wrap > .property-table th:nth-child(3) { width: 8%; }
-  .property-table-wrap > .property-table th:nth-child(4) { width: 18%; }
-  .property-table-wrap > .property-table th:nth-child(5) { width: 17%; }
-  .property-table-wrap > .property-table th:nth-child(6) { width: 10%; }
-  .property-table-wrap > .property-table th:nth-child(7) { width: 8%; }
-  .property-table-wrap > .property-table th:nth-child(8) { width: 6%; }
 }
 
 .property-details-button {
