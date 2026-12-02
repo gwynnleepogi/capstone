@@ -991,6 +991,8 @@ export default {
 
 <style scoped>
 .login-page {
+  font-family: "Roboto Slab", Georgia, serif;
+
   --forest: #2f5d3a;
   --green: #2f5d3a;
   --leaf: #4f7f52;
