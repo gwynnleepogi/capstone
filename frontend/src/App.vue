@@ -710,6 +710,12 @@ export default {
   }
 }
 
+/* Use the selected font throughout the application, including component-scoped pages. */
+#app,
+#app *:not(.bi) {
+  font-family: "Roboto Slab", Georgia, serif !important;
+}
+
 * {
   box-sizing: border-box;
 }
