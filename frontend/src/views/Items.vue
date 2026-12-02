@@ -2325,8 +2325,9 @@ h1 {
 
 .sort-header .sort-icon {
   position: absolute;
-  top: 0.15em;
+  top: 50%;
   right: 0;
+  transform: translateY(-50%);
   white-space: nowrap;
 }
 
