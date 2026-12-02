@@ -1465,7 +1465,21 @@ export default {
             .signature-label { margin-top: 2px; }
             .signature-date { margin-top: 2px; }
             @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
-          </style>
+          
+.receipt-table-header th.sortable {
+  position: relative;
+  padding-right: 1.5rem;
+}
+
+.receipt-table-header th.sortable i {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  margin-left: 0 !important;
+}
+
+</style>
         </head>
         <body>
           <div class="page">
