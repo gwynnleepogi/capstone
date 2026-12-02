@@ -67,10 +67,10 @@
           <table class="table table-hover align-middle">
             <thead>
               <tr>
-                <th class="sortable" @click="sortBy('item')">Item <i :class="getSortIcon('item')"></i></th>
+                <th class="sortable" @click="sortBy('item')">Item <span class="sort-arrows" aria-hidden="true"><span :class="{ active: sortField === 'item' && sortDirection === 'asc' }">▲</span><span :class="{ active: sortField === 'item' && sortDirection === 'desc' }">▼</span></span></th>
                 <th>From</th>
                 <th>To</th>
-                <th class="sortable" @click="sortBy('date')">Date <i :class="getSortIcon('date')"></i></th>
+                <th class="sortable" @click="sortBy('date')">Date <span class="sort-arrows" aria-hidden="true"><span :class="{ active: sortField === 'date' && sortDirection === 'asc' }">▲</span><span :class="{ active: sortField === 'date' && sortDirection === 'desc' }">▼</span></span></th>
                 <th>Condition</th>
                 <th>Property Status</th>
                 <th class="text-center">Action</th>
@@ -900,13 +900,6 @@ export default {
       this.currentPage = 1
     },
 
-    getSortIcon(field) {
-      if (this.sortField !== field) return 'bi bi-arrow-down-up sort-icon'
-      return this.sortDirection === 'asc'
-        ? 'bi bi-arrow-up sort-icon'
-        : 'bi bi-arrow-down sort-icon'
-    },
-
     emptyRequestPrintDetails() {
       return {
         rptNumber: '',
@@ -1633,11 +1626,20 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
   user-select: none;
 }
 
-.sortable .sort-icon {
-  color: #fff !important;
-  font-size: 0.8em;
-  margin-left: 3px;
+.sortable .sort-arrows {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  margin-left: 4px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 8px;
+  line-height: 7px;
   vertical-align: middle;
+}
+
+.sortable .sort-arrows span.active {
+  color: #fff;
 }
 
 .personnel-search {
