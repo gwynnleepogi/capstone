@@ -1244,7 +1244,7 @@ export default {
         fundCluster: item.fund_cluster || '',
         appendix: receipt.appendix || '71',
         purpose: receipt.remarks || '',
-        unitOffice: item.responsibility_center || receipt.offices?.office_name || '',
+        unitOffice: receipt.offices?.office_name || item.office_name || item.responsibility_center || '',
         poNumber: receipt.po_number || '',
         uacs: receipt.uacs || '',
         burNumber: receipt.bur_number || '',
@@ -1391,7 +1391,7 @@ export default {
       const dateIssued = this.escapeHtml(receipt.date_issued || '-')
       const signatureImageMarkup = key =>
         details.signatureImages?.[key] ? `<img class="receipt-signature-image" src="${this.escapeHtml(details.signatureImages[key])}" alt="Signature">` : ''
-      const responsibilityCenter = this.escapeHtml(details.unitOffice || item.responsibility_center || '-')
+      const responsibilityCenter = this.escapeHtml(details.unitOffice || receipt.offices?.office_name || item.office_name || item.responsibility_center || '-')
       const amount = this.formatAmount(printItems.reduce((sum, row) => sum + Number(row.item.cost || 0) * Number(row.receipt.quantity ?? 1), 0))
       const receiptRowsMarkup = printItems.map((row, index) => {
         const rowItem = row.item
@@ -1440,10 +1440,12 @@ export default {
             .appendix { text-align: right; margin-top: 4px; font-size: 9px; font-weight: bold; }
             .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0.5px solid #000; }
             .receipt-title span { color: #000; }
-            .receipt-info { display: grid; grid-template-columns: 1fr 1fr; margin: 0; font-size: 10px; font-weight: normal; }
-            .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 6px; min-height: 28px; }
+            .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 10px; font-weight: normal; }
+            .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 28px; }
             .fund-cluster span, .par-number span { display: inline-block; flex: 1; padding: 2px 4px; font-weight: normal; min-width: 0; }
-            .par-number span { color: #b22222; font-weight: bold; }
+            .par-number { justify-content: flex-end; text-align: right; }
+            .par-number strong { white-space: nowrap; }
+            .par-number span { color: #b22222; font-weight: bold; text-align: right; }
             .main-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
             .main-table th { background: #fff; color: #000; text-align: center; font-size: 9px; font-weight: bold; border-bottom: 0.5px solid #000; }
@@ -1455,7 +1457,8 @@ export default {
             .model { width: 13%; text-align: center; }
             .date { width: 14%; text-align: center; }
             .amount { width: 17%; text-align: right; }
-            .total-row td { height: 28px; font-weight: bold; }
+            .total-row td { height: 28px; font-weight: bold; border-top: 2px double #000; }
+            .nothing-follows { text-align: center; font-weight: bold; font-size: 10px; padding: 5px 0 10px; }
             .total-label, .total-amount { color: #b22222; font-weight: bold; }
             .total-label { text-align: right; }
             .total-amount { text-align: right; background: #ffeb3b; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -1522,6 +1525,7 @@ export default {
                 <tr class="total-row"><td colspan="6" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
               </tbody>
             </table>
+            <div class="nothing-follows">NOTHING FOLLOWS</div>
             <div class="lower-details">
               <div class="lower-left">
                 <p><strong>UNIT/OFFICE:</strong> ${this.escapeHtml(details.unitOffice || responsibilityCenter || '-')}</p>
