@@ -397,8 +397,7 @@ export default {
 
       if (
         this.$route.meta.roles &&
-        !this.$route.meta.roles.includes(event.detail?.role)
-      ) {
+        !this.$route.meta.roles.includes(event.detail?.role)      ) {
         const destination =
           event.detail?.role === 'Teacher' ||
           event.detail?.role === 'Non-Teaching Staff'
@@ -668,7 +667,7 @@ export default {
 :root {
   --bs-body-font-family: "Roboto Slab", Georgia, serif;
   /* Keep the interface at normal browser scale for easier reading. */
-  --ui-zoom: 1;
+  --ui-zoom: 0.9;
   --app-forest: #4f7f52;
   --app-leaf: #6f9c70;
   --app-gold: #e8c547;
@@ -797,8 +796,7 @@ body {
 }
 
 .sidebar-title h2 {
-  margin: 0 0 8px;
-  color: #fff;
+  margin: 0 0 8px;  color: #fff;
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -.3px;
@@ -1197,7 +1195,6 @@ body {
 .content textarea {
   max-width: 100%;
 }
-
 /* Modals */
 
 .content .modal-content {
@@ -1597,8 +1594,7 @@ body {
 
   .content {
     min-height: calc(100vh - 54px);
-    min-height: calc(100dvh - 54px);
-    padding: 14px 12px;
+    min-height: calc(100dvh - 54px);    padding: 14px 12px;
   }
 
   .content .row.align-items-center > .col-auto {
