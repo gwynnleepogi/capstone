@@ -1780,4 +1780,40 @@ body {
     min-height: 32px;
   }
 }
+
+/* Readability: keep normal interface text at a comfortable size. */
+#app {
+  font-size: 16px;
+}
+
+#app :where(button, input, select, textarea) {
+  font-size: 16px;
+}
+
+#app :where(.sidebar .nav-link) {
+  font-size: 15px;
+}
+
+#app :where(.sidebar .nav-section-label) {
+  font-size: 12px;
+}
+
+#app :where(.sidebar-role, .request-count-badge, .toast-notification) {
+  font-size: 14px;
+}
+
+#app :where(.content .table-responsive > .table) {
+  font-size: 1rem;
+}
+
+#app :where(small, .small, .form-text) {
+  font-size: 14px;
+}
+
+@media (max-width: 575.98px) {
+  #app :where(.content .table-responsive > .table) {
+    font-size: .9rem;
+  }
+}
+
 </style>
