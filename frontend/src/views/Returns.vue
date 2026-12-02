@@ -1564,6 +1564,20 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 .sign-designation{font-size:14px;margin-top:2px}
 .sign-date{font-size:14px;margin-top:3px}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.table thead th.sortable {
+  position: relative;
+  padding-right: 1.5rem;
+}
+
+.table thead th.sortable i {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  margin-left: 0 !important;
+}
+
 </style>
 </head>
 <body>
