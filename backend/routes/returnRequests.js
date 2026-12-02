@@ -229,7 +229,7 @@ router.post('/', async (req, res) => {
       property_receipt_ids,
       return_date,
       return_purpose,
-      remarks
+      return_reason
     } = req.body
     const receiptIds = [...new Set(
       (Array.isArray(property_receipt_ids) ? property_receipt_ids : [property_receipt_id])
@@ -237,10 +237,14 @@ router.post('/', async (req, res) => {
         .map(id => String(id))
     )]
     const condition_declared = 'Unserviceable'
-    const return_reason = String(remarks || '').trim()
+    const reason = String(return_reason || '').trim()
 
     if (!receiptIds.length) {
       return res.status(400).json({ error: 'Please select at least one property to return.' })
+    }
+
+    if (!reason) {
+      return res.status(400).json({ error: 'Please enter a reason for returning this property.' })
     }
 
     if (return_purpose && !['Repair', 'Disposal'].includes(return_purpose)) {
@@ -297,8 +301,7 @@ router.post('/', async (req, res) => {
       return_date: return_date || new Date().toISOString().split('T')[0],
       return_purpose: return_purpose || null,
       condition_declared,
-      return_reason,
-      remarks: String(remarks || '').trim() || null,
+      return_reason: reason,
       status: 'Pending',
       created_at: batchCreatedAt
     }))
@@ -328,8 +331,7 @@ router.post('/', async (req, res) => {
           condition_declared,
           return_date: return_date || new Date().toISOString().split('T')[0],
           return_purpose: return_purpose || null,
-          return_reason,
-          remarks: String(remarks || '').trim() || null
+          return_reason: reason
         }),
         `${req.profile.full_name || 'A user'} requested to return ${receipt.items?.description || 'property'} (receipt ${receipt.receipt_number})`,
         req.profile.id
