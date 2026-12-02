@@ -88,7 +88,6 @@
                 <th>Employee ID</th>
                 <th>Date Requested</th>
                 <th>Status</th>
-                <th>Reason</th>
                 <th class="text-end">Action</th>
               </tr>
             </thead>
@@ -118,15 +117,6 @@
                   >
                     {{ capitalizeStatus(request.status) }}
                   </span>
-                </td>
-
-                <!-- Reason only for disapproved requests -->
-                <td class="reason-cell">
-                  <span v-if="request.status === 'disapproved'">
-                    {{ request.reason || '—' }}
-                  </span>
-
-                  <span v-else>—</span>
                 </td>
 
                 <!-- Action -->
@@ -558,12 +548,6 @@ export default {
 </script>
 
 <style scoped>
-.reason-cell {
-  min-width: 180px;
-  max-width: 260px;
-  white-space: normal;
-}
-
 .review-backdrop {
   position: fixed;
   inset: 0;
