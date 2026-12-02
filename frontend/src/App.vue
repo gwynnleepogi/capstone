@@ -931,7 +931,7 @@ body {
   margin-left: auto;
   padding: 0 6px;
   border-radius: 999px;
-  background: #c93640;
+  background: #a91f2b;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
