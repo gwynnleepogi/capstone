@@ -53,13 +53,6 @@
       </div>
     </div>
 
-    <div class="mt-5 pt-4 border-top mb-3">
-      <h3 id="recorded-returns-heading" class="h5 mb-1">Recorded Returns</h3>
-      <p class="text-muted mb-0">
-        Review returns that have already been recorded, separately from requests awaiting review.
-      </p>
-    </div>
-
     <div class="card mb-4">
       <div class="card-body">
         <div class="row g-3">
