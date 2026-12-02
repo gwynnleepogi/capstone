@@ -16,6 +16,15 @@
     </div>
 
     <div class="card">
+      <div class="card-header bg-white">
+        <input
+          v-model="search"
+          type="search"
+          class="form-control"
+          placeholder="Search account requests..."
+          aria-label="Search account requests"
+        >
+      </div>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead>
@@ -34,12 +43,12 @@
             <tr v-if="loading">
               <td colspan="8" class="text-center py-5">Loading account requests...</td>
             </tr>
-            <tr v-else-if="requests.length === 0">
+            <tr v-else-if="filteredRequests.length === 0">
               <td colspan="8" class="text-center text-secondary py-5">
-                There are no pending account requests.
+                {{ search.trim() ? 'No matching account requests found.' : 'There are no pending account requests.' }}
               </td>
             </tr>
-            <tr v-for="request in requests" :key="request.id">
+            <tr v-for="request in filteredRequests" :key="request.id">
               <td>{{ request.employee_id }}</td>
               <td>{{ request.full_name }}</td>
               <td>{{ request.email }}</td>
@@ -204,6 +213,7 @@ export default {
   data() {
     return {
       requests: [],
+      search: '',
       loading: true,
       saving: false,
       error: '',
@@ -218,6 +228,27 @@ export default {
 
   mounted() {
     this.loadRequests()
+  },
+
+  computed: {
+    filteredRequests() {
+      const term = this.search.trim().toLowerCase()
+      if (!term) return this.requests
+
+      return this.requests.filter(request => {
+        const searchableText = [
+          request.employee_id,
+          request.full_name,
+          request.email,
+          request.role === 'Teacher' ? 'Teaching' : request.role,
+          request.department,
+          request.job_title,
+          this.formatDate(request.created_at)
+        ].join(' ').toLowerCase()
+
+        return searchableText.includes(term)
+      })
+    }
   },
 
   methods: {
