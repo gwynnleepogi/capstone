@@ -1397,7 +1397,7 @@ export default {
         const rowItem = row.item
         const rowReceipt = row.receipt
         return `<tr>
-          <td class="sn">${index + 1}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td><td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
+          <td class="sn">${this.escapeHtml(rowItem.serial_number || '-')}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td><td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
           <td class="property">${this.escapeHtml(rowItem.property_number || '-')}</td><td class="model">${this.escapeHtml(rowItem.model_number || '-')}</td>
           <td class="date">${this.escapeHtml(rowItem.acquisition_date || rowItem.date_acquired || '-')}</td><td class="amount">${this.formatAmount(Number(rowItem.cost || 0) * Number(rowReceipt.quantity ?? 1))}</td>
         </tr>`
@@ -1443,11 +1443,12 @@ export default {
             .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 10px; font-weight: normal; }
             .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 28px; }
             .fund-cluster span, .par-number span { display: inline-block; flex: 1; padding: 2px 4px; font-weight: normal; min-width: 0; }
-            .par-number { justify-content: flex-end; text-align: right; }
-            .par-number strong { white-space: nowrap; }
-            .par-number span { color: #b22222; font-weight: bold; text-align: right; }
+            .par-number { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: center; }
+            .par-number strong { white-space: nowrap; justify-self: center; }
+            .par-number span { color: #b22222; font-weight: bold; text-align: right; min-width: 105px; }
             .main-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
+            .main-table th.sn, .main-table td.sn { border-right: 2px solid #000; }
             .main-table th { background: #fff; color: #000; text-align: center; font-size: 9px; font-weight: bold; border-bottom: 0.5px solid #000; }
             .main-table td { height: 35px; font-size: 9px; }
                         .sn { width: 6%; text-align: center; }
