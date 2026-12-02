@@ -669,7 +669,7 @@ export default {
   /* Keep the interface at normal browser scale for easier reading. */
   --ui-zoom: 0.9;
   --app-forest: #4f7f52;
-  --app-leaf: #2F5D3A;
+  --app-leaf: #6F9C70;
   --app-gold: #e8c547;
   --app-sage: #8dab91;
   --app-alert-red: #c93640;
@@ -1096,8 +1096,8 @@ body {
 .content .table > thead > tr > th,
 .content .table > thead.table-dark > tr > th,
 .content .table.table-dark > thead > tr > th {
-  border-color: #2F5D3A !important;
-  background-color: #2F5D3A !important;
+  border-color: #6F9C70 !important;
+  background-color: #6F9C70 !important;
   color: #fff !important;
 }
 
@@ -1242,7 +1242,7 @@ body {
 }
 
 .content .audit-table thead th {
-  background-color: #2F5D3A;
+  background-color: #6F9C70;
 }
 
 .content .detail-field {
