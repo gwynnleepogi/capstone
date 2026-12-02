@@ -1442,9 +1442,9 @@ export default {
             .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 10px; font-weight: normal; }
             .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 28px; }
             .fund-cluster span, .par-number span { display: inline-block; flex: 1; padding: 2px 4px; font-weight: normal; min-width: 0; }
-            .par-number { display: grid; grid-template-columns: 1fr 1fr; align-items: center; text-align: center; }
-            .par-number strong { white-space: nowrap; justify-self: center; }
-            .par-number span { color: #b22222; font-weight: bold; text-align: right; justify-self: end; min-width: 105px; }
+            .par-number { display: flex; justify-content: flex-end; align-items: center; gap: 8px; text-align: right; }
+            .par-number strong { white-space: nowrap; }
+            .par-number span { flex: 0 0 auto; color: #b22222; font-weight: bold; text-align: right; min-width: 0; }
             .main-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
             .main-table th.sn, .main-table td.sn { border-right: 0; }
