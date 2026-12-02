@@ -185,6 +185,8 @@
               </div>
               <label class="form-label">Return Date <span class="text-danger">*</span></label>
               <input v-model="form.return_date" type="date" class="form-control" required />
+              <label class="form-label mt-3">Reason for Return <span class="text-danger">*</span></label>
+              <textarea v-model.trim="form.return_reason" class="form-control" rows="3" maxlength="1000" placeholder="Explain why you are returning the property" required></textarea>
             </div>
 
             <div class="mb-3">
@@ -235,7 +237,7 @@ export default {
         return_date: today(),
         return_purpose: '',
         condition_declared: 'Unserviceable',
-        remarks: ''
+        return_reason: ''
       }
     }
   },
@@ -340,7 +342,7 @@ export default {
         return_date: today(),
         return_purpose: '',
         condition_declared: 'Unserviceable',
-        remarks: ''
+        return_reason: ''
       }
       this.showForm = true
     },
@@ -361,8 +363,7 @@ export default {
           body: JSON.stringify({
             property_receipt_ids: this.selectedReceipts.map(receipt => receipt.id),
             ...this.form,
-            condition_declared: 'Unserviceable',
-            return_reason: ''
+            condition_declared: 'Unserviceable'
           })
         })
 
