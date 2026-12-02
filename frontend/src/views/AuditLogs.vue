@@ -1128,4 +1128,18 @@ export default {
     flex-direction: column;
   }
 }
+
+.audit-table thead th.sortable {
+  position: relative;
+  padding-right: 1.5rem;
+}
+
+.audit-table thead th.sortable .sort-icon {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  margin-left: 0;
+}
+
 </style>
