@@ -67,10 +67,10 @@
           <table class="table table-hover align-middle">
             <thead>
               <tr>
-                <th>Item</th>
+                <th class="sortable" @click="sortBy('item')">Item <i :class="getSortIcon('item')"></i></th>
                 <th>From</th>
                 <th>To</th>
-                <th>Date</th>
+                <th class="sortable" @click="sortBy('date')">Date <i :class="getSortIcon('date')"></i></th>
                 <th>Condition</th>
                 <th>Property Status</th>
                 <th class="text-center">Action</th>
@@ -683,6 +683,8 @@ export default {
 
       search: '',
       resultFilter: '',
+      sortField: 'item',
+      sortDirection: 'asc',
 
       currentPage: 1,
       itemsPerPage: 10,
@@ -806,9 +808,31 @@ export default {
       )
     },
 
+    sortedTransfers() {
+      return [...this.filteredTransfers].sort((first, second) => {
+        let firstValue = ''
+        let secondValue = ''
+
+        if (this.sortField === 'item') {
+          firstValue = (first.properties || []).length > 1
+            ? `${first.properties.length} properties`
+            : (first.items?.description || '')
+          secondValue = (second.properties || []).length > 1
+            ? `${second.properties.length} properties`
+            : (second.items?.description || '')
+        } else {
+          firstValue = first.transfer_date || ''
+          secondValue = second.transfer_date || ''
+        }
+
+        const comparison = String(firstValue).localeCompare(String(secondValue), undefined, { numeric: true, sensitivity: 'base' })
+        return this.sortDirection === 'asc' ? comparison : -comparison
+      })
+    },
+
     paginatedTransfers() {
       const start = (this.currentPage - 1) * this.itemsPerPage
-      return this.filteredTransfers.slice(start, start + this.itemsPerPage)
+      return this.sortedTransfers.slice(start, start + this.itemsPerPage)
     },
 
     firstNumber() {
@@ -866,6 +890,23 @@ export default {
   },
 
   methods: {
+    sortBy(field) {
+      if (this.sortField === field) {
+        this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc'
+      } else {
+        this.sortField = field
+        this.sortDirection = 'asc'
+      }
+      this.currentPage = 1
+    },
+
+    getSortIcon(field) {
+      if (this.sortField !== field) return 'bi bi-arrow-down-up sort-icon'
+      return this.sortDirection === 'asc'
+        ? 'bi bi-arrow-up sort-icon'
+        : 'bi bi-arrow-down sort-icon'
+    },
+
     emptyRequestPrintDetails() {
       return {
         rptNumber: '',
@@ -1586,6 +1627,19 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 </script>
 
 <style scoped>
+.sortable {
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sortable .sort-icon {
+  color: #fff !important;
+  font-size: 0.8em;
+  margin-left: 3px;
+  vertical-align: middle;
+}
+
 .personnel-search {
   position: relative;
 }
