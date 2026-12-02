@@ -816,16 +816,15 @@ h1 {
 }
 
 .table thead th.sortable {
-  position: relative;
-  padding-right: 1.5rem;
+  white-space: nowrap;
 }
 
 .table thead th.sortable i {
-  position: absolute;
-  top: 50%;
-  right: 0.5rem;
-  transform: translateY(-50%);
-  margin-left: 0 !important;
+  position: static;
+  display: inline-block;
+  margin-left: 0.35rem !important;
+  vertical-align: middle;
+  transform: none;
 }
 
 </style>
