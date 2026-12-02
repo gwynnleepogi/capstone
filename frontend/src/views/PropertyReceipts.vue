@@ -1447,7 +1447,7 @@ export default {
             .par-number span { color: #b22222; font-weight: bold; text-align: right; justify-self: end; min-width: 105px; }
             .main-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
-            .main-table th.sn, .main-table td.sn { border-right: 2px solid #000; }
+            .main-table th.sn, .main-table td.sn { border-right: 0; }
             .main-table th { background: #fff; color: #000; text-align: center; font-size: 9px; font-weight: bold; border-bottom: 0.5px solid #000; }
             .main-table td { height: 35px; font-size: 9px; }
                         .sn { width: 6%; text-align: center; }
