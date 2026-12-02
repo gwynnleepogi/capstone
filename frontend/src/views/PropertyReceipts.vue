@@ -1868,6 +1868,14 @@ export default {
   user-select: none;
 }
 
+.receipt-table-header th.sortable i {
+  position: static;
+  display: inline-block;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+  transform: none;
+}
+
 .receipt-table-header th.sortable:hover {
   background-color: #244a2e;
 }
