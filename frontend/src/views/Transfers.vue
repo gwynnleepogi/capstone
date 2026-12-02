@@ -68,7 +68,6 @@
             <thead>
               <tr>
                 <th>Item</th>
-                <th>Type</th>
                 <th>From</th>
                 <th>To</th>
                 <th>Date</th>
@@ -84,8 +83,6 @@
                   <div>{{ (transfer.properties || []).length > 1 ? `${transfer.properties.length} properties` : (transfer.items?.description || '-') }}</div>
                   <small class="text-muted">{{ (transfer.properties || []).length > 1 ? transfer.properties.map(property => property.items?.property_number).filter(Boolean).join(', ') : (transfer.items?.property_number || '') }}</small>
                 </td>
-
-                <td>{{ transfer.transfer_type }}</td>
 
                 <td>
                   {{ transfer.from_user?.full_name || '-' }}
@@ -133,7 +130,7 @@
               </tr>
 
               <tr v-if="paginatedTransfers.length === 0">
-                <td colspan="8" class="text-center text-muted py-4">
+                <td colspan="7" class="text-center text-muted py-4">
                   No transfers found.
                 </td>
               </tr>
