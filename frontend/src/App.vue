@@ -1799,11 +1799,11 @@ body {
 .content .property-table th:nth-child(1) { width: 10%; }
 .content .property-table th:nth-child(2) { width: 13%; }
 .content .property-table th:nth-child(3) { width: 9%; }
-.content .property-table th:nth-child(4) { width: 13%; }
-.content .property-table th:nth-child(5) { width: 14%; }
+.content .property-table th:nth-child(4) { width: 12%; }
+.content .property-table th:nth-child(5) { width: 13%; }
 .content .property-table th:nth-child(6) { width: 8%; }
 .content .property-table th:nth-child(7) { width: 14%; }
-.content .property-table th:nth-child(8) { width: 9%; }
+.content .property-table th:nth-child(8) { width: 12%; }
 .content .property-table th:nth-child(9) { width: 10%; }
 
 .content .property-table .sort-header {
@@ -1819,6 +1819,11 @@ body {
 .content .property-table .badge {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.content .property-table td:nth-child(8) .badge {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 /* Readability: keep normal interface text at a comfortable size. */
