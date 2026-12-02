@@ -1087,6 +1087,14 @@ body {
 
 /* Tables */
 
+/* Keep every table header in the same softer green, including custom tables. */
+#app .content table thead th {
+  background-color: #6F9C70 !important;
+  color: #fff !important;
+}
+
+
+
 .content .table {
   --bs-table-color: var(--app-ink);
   --bs-table-hover-bg: #fffdf6;
