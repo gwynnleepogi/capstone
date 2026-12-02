@@ -940,15 +940,15 @@ body {
 
 .sidebar .nav-link.router-link-active,
 .sidebar .nav-link.active {
-  border-color: #2F5D3A;
-  background: #2F5D3A;
-  color: #fff;
+  border-color: #e8c547;
+  background: linear-gradient(105deg, #f8e28b, #e8c547);
+  color: #315535;
   box-shadow: 0 3px 10px rgba(0, 0, 0, .1);
 }
 
- .sidebar .nav-link.router-link-active i,
+.sidebar .nav-link.router-link-active i,
 .sidebar .nav-link.active i {
-  color: #fff;
+  color: #315535;
 }
 
 /* Sign Out at Bottom */
