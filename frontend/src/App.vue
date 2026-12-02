@@ -723,7 +723,7 @@ body {
   min-height: calc(100vh / var(--ui-zoom));
   min-height: calc(100dvh / var(--ui-zoom));
   overflow-x: hidden;
-  font-family: Arial, sans-serif;
+  font-family: "Roboto Slab", Georgia, serif;
   background: #f7f5e8;
 }
 
