@@ -667,8 +667,8 @@ export default {
 
 :root {
   --bs-body-font-family: "Roboto Slab", Georgia, serif;
-  /* 0.75 = looks like 75% browser zoom while the browser stays at 100% */
-  --ui-zoom: .75;
+  /* Keep the interface at normal browser scale for easier reading. */
+  --ui-zoom: 1;
   --app-forest: #4f7f52;
   --app-leaf: #6f9c70;
   --app-gold: #e8c547;
