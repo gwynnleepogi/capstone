@@ -1437,7 +1437,7 @@ export default {
             .header h2 { margin: 1px 0; font-size: 10px; color: #000; font-weight: normal; }
             .header p { margin: 1px 0; font-size: 10px; }
             .appendix { align-self: start; justify-self: end; text-align: right; margin-top: 8px; font-size: 9px; font-weight: bold; white-space: nowrap; }
-            .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0.5px solid #000; }
+            .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0; }
             .receipt-title span { color: #000; }
             .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 10px; font-weight: normal; }
             .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 28px; }
