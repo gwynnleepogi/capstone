@@ -1867,4 +1867,18 @@ h1 {
     padding: 10px;
   }
 }
+
+.table thead th.sortable {
+  position: relative;
+  padding-right: 1.5rem;
+}
+
+.table thead th.sortable i {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  margin-left: 0 !important;
+}
+
 </style>
