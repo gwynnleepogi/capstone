@@ -1478,6 +1478,18 @@ export default {
 
       const total = unitValue * quantity
       const returnDate = date(record.return_date)
+      const rptDate = String(record.return_date || record.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10))
+      const sameDateReturns = this.returns
+        .filter(entry => String(entry.return_date || entry.created_at?.slice(0, 10) || '') === rptDate)
+        .sort((first, second) => {
+          const firstCreated = String(first.created_at || '')
+          const secondCreated = String(second.created_at || '')
+          if (firstCreated !== secondCreated) return firstCreated.localeCompare(secondCreated)
+          return String(first.id).localeCompare(String(second.id))
+        })
+      const returnSequenceIndex = sameDateReturns.findIndex(entry => String(entry.id) === String(record.id))
+      const rptSequence = returnSequenceIndex >= 0 ? returnSequenceIndex + 1 : sameDateReturns.length + 1
+      const rptNumber = `${rptDate}-${String(rptSequence).padStart(6, '0')}`
       const description = safe(item.description || 'Original property record deleted')
       const propertyNumber = safe(item.property_number)
       const acquiredDate = date(item.acquisition_date || issuedReceipt.date_issued)
@@ -1586,7 +1598,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
   <h1 class="receipt-title ${isICS ? 'ics-title' : ''}">${safe(receiptTitle)}</h1>
   <div class="meta">
     <div><strong>Responsibility Center:</strong> ${responsibilityCenter}</div>
-    <div><strong>RPT NO:</strong> -</div>
+    <div><strong>RPT NO:</strong> ${safe(rptNumber)}</div>
   </div>
   <table class="items">
     <colgroup>
