@@ -842,7 +842,7 @@ h1 {
   height: 9px;
   flex: 0 0 9px;
   border-radius: 50%;
-  background: #f80c0c;
+  background: #a91f2b;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, .9);
 }
 
@@ -853,14 +853,14 @@ h1 {
   padding: 0 8px;
   place-items: center;
   border-radius: 999px;
-  background: #f80c0c;
+  background: #a91f2b;
   color: white;
   font-size: 1rem;
   font-weight: 800;
 }
 
 .account-pending-card .pending-count {
-  background: #f80c0c;
+  background: #a91f2b;
   color: white;
 }
 
