@@ -148,13 +148,6 @@
               </th>
 
 
-              <th
-                class="sortable text-end"
-                @click="sortBy('created_at')"
-              >
-                Date Created
-                <i :class="getSortIcon('created_at')"></i>
-              </th>
 
               <th>Actions</th>
             </tr>
@@ -162,19 +155,19 @@
 
           <tbody>
             <tr v-if="loading">
-              <td colspan="9" class="text-center py-5">
+              <td colspan="7" class="text-center py-5">
                 Loading personnel...
               </td>
             </tr>
 
             <tr v-else-if="error">
-              <td colspan="9" class="text-center text-danger py-5">
+              <td colspan="7" class="text-center text-danger py-5">
                 {{ error }}
               </td>
             </tr>
 
             <tr v-else-if="filteredPersonnel.length === 0">
-              <td colspan="9" class="text-center text-muted py-5">
+              <td colspan="7" class="text-center text-muted py-5">
                 No personnel found.
               </td>
             </tr>
@@ -204,9 +197,6 @@
                 </span>
               </td>
 
-              <td class="text-end">
-                {{ formatDate(person.created_at) }}
-              </td>
 
               <td>
                 <button
