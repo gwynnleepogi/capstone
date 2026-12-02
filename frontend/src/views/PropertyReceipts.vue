@@ -1244,7 +1244,7 @@ export default {
         fundCluster: item.fund_cluster || '',
         appendix: receipt.appendix || '71',
         purpose: receipt.remarks || '',
-        unitOffice: receipt.offices?.office_name || item.office_name || item.responsibility_center || '',
+        unitOffice: '',
         poNumber: receipt.po_number || '',
         uacs: receipt.uacs || '',
         burNumber: receipt.bur_number || '',
@@ -1391,7 +1391,6 @@ export default {
       const dateIssued = this.escapeHtml(receipt.date_issued || '-')
       const signatureImageMarkup = key =>
         details.signatureImages?.[key] ? `<img class="receipt-signature-image" src="${this.escapeHtml(details.signatureImages[key])}" alt="Signature">` : ''
-      const responsibilityCenter = this.escapeHtml(details.unitOffice || receipt.offices?.office_name || item.office_name || item.responsibility_center || '-')
       const amount = this.formatAmount(printItems.reduce((sum, row) => sum + Number(row.item.cost || 0) * Number(row.receipt.quantity ?? 1), 0))
       const receiptRowsMarkup = printItems.map((row, index) => {
         const rowItem = row.item
@@ -1429,23 +1428,23 @@ export default {
               .page { position: relative; width: ${pageSize.width}in; height: ${pageSize.height}in; min-height: 0; page-break-after: avoid; break-after: avoid; }\n              .print-footer { position: fixed !important; left: 13mm !important; right: 13mm !important; bottom: 8mm !important; }
               body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             }
-            .header { display: grid; grid-template-columns: 72px 1fr; align-items: center; text-align: center; min-height: 72px; }
+            .header { display: grid; grid-template-columns: 72px minmax(0, 1fr) 90px; align-items: center; min-height: 72px; }
             .logo-box { height: 72px; display: flex; align-items: center; justify-content: center; }
             .logo { width: 58px; height: 58px; object-fit: contain; }
-            .header-text { line-height: 1.25; padding: 3px; }
+            .header-text { line-height: 1.25; padding: 3px; text-align: center; }
             .header-text p { margin: 1px 0; }
             .header h1 { margin: 1px 0; font-size: 14px; color: #000; font-weight: bold; }
             .header h2 { margin: 1px 0; font-size: 10px; color: #000; font-weight: normal; }
             .header p { margin: 1px 0; font-size: 10px; }
-            .appendix { text-align: right; margin-top: 4px; font-size: 9px; font-weight: bold; }
+            .appendix { align-self: start; justify-self: end; text-align: right; margin-top: 8px; font-size: 9px; font-weight: bold; white-space: nowrap; }
             .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0.5px solid #000; }
             .receipt-title span { color: #000; }
             .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 10px; font-weight: normal; }
             .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 28px; }
             .fund-cluster span, .par-number span { display: inline-block; flex: 1; padding: 2px 4px; font-weight: normal; min-width: 0; }
-            .par-number { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: center; }
+            .par-number { display: grid; grid-template-columns: 1fr 1fr; align-items: center; text-align: center; }
             .par-number strong { white-space: nowrap; justify-self: center; }
-            .par-number span { color: #b22222; font-weight: bold; text-align: right; min-width: 105px; }
+            .par-number span { color: #b22222; font-weight: bold; text-align: right; justify-self: end; min-width: 105px; }
             .main-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
             .main-table th.sn, .main-table td.sn { border-right: 2px solid #000; }
@@ -1504,8 +1503,8 @@ export default {
                 <h1>NUEVA VIZCAYA STATE UNIVERSITY</h1>
                 <h2>3702 Bambang, Nueva Vizcaya</h2>
               </div>
+              <div class="appendix">APPENDIX 71</div>
             </div>
-            <div class="appendix">APPENDIX 71</div>
             <div class="receipt-title">
               <span>${receipt.receipt_type === 'ICS' ? 'INVENTORY CUSTODIAN SLIP' : 'PROPERTY ACKNOWLEDGEMENT RECEIPT'}</span>
             </div>
@@ -1529,7 +1528,7 @@ export default {
             <div class="nothing-follows">NOTHING FOLLOWS</div>
             <div class="lower-details">
               <div class="lower-left">
-                <p><strong>UNIT/OFFICE:</strong> ${this.escapeHtml(details.unitOffice || responsibilityCenter || '-')}</p>
+                <p><strong>UNIT/OFFICE:</strong> ${this.escapeHtml(details.unitOffice || '')}</p>
                 <p><strong>PO NO.:</strong> ${this.escapeHtml(details.poNumber || '-')}</p>
                 <p><strong>UACS:</strong> ${this.escapeHtml(details.uacs || '-')}</p>
                 <p><strong>BUR NO.:</strong> ${this.escapeHtml(details.burNumber || '-')}</p>
