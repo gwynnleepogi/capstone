@@ -114,7 +114,6 @@
             </td>
             <td>
               {{ request.return_reason || '-' }}
-              <div v-if="request.remarks" class="small text-muted">{{ request.remarks }}</div>
               <div v-if="request.review_remarks" class="small text-muted">
                 Review: {{ request.review_remarks }}
               </div>
@@ -212,10 +211,6 @@
             <div class="col-12">
               <div class="detail-label">Reason</div>
               <div>{{ selectedRequest.return_reason || '-' }}</div>
-            </div>
-            <div class="col-12">
-              <div class="detail-label">Remarks</div>
-              <div>{{ selectedRequest.remarks || '-' }}</div>
             </div>
             <div v-if="selectedRequest.review_remarks" class="col-12">
               <div class="detail-label">Review Remarks</div>
@@ -430,7 +425,6 @@ export default {
             entry.receipt.receipt_number
           ]),
           request.return_reason,
-          request.remarks,
           request.review_remarks,
           request.offices?.office_name
         ].join(' ').toLowerCase()
