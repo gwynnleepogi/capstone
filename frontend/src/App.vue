@@ -663,6 +663,8 @@ export default {
 </script>
 
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@100..900&display=swap');
+
 :root {
   /* 0.75 = looks like 75% browser zoom while the browser stays at 100% */
   --ui-zoom: .75;
