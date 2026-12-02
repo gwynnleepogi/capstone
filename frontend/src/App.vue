@@ -1779,36 +1779,36 @@ body {
 
 /* Readability: keep normal interface text at a comfortable size. */
 #app {
-  font-size: 16px;
-}
-
-#app :where(button, input, select, textarea) {
-  font-size: 16px;
-}
-
-#app :where(.sidebar .nav-link) {
   font-size: 15px;
 }
 
+#app :where(button, input, select, textarea) {
+  font-size: 15px;
+}
+
+#app :where(.sidebar .nav-link) {
+  font-size: 14px;
+}
+
 #app :where(.sidebar .nav-section-label) {
-  font-size: 12px;
+  font-size: 11px;
 }
 
 #app :where(.sidebar-role, .request-count-badge, .toast-notification) {
-  font-size: 14px;
+  font-size: 13px;
 }
 
 #app :where(.content .table-responsive > .table) {
-  font-size: 1rem;
+  font-size: .9rem;
 }
 
 #app :where(small, .small, .form-text) {
-  font-size: 14px;
+  font-size: 13px;
 }
 
 @media (max-width: 575.98px) {
   #app :where(.content .table-responsive > .table) {
-    font-size: .9rem;
+    font-size: .85rem;
   }
 }
 
