@@ -32,18 +32,60 @@
     </table></div></div>
     <section v-if="printing" class="print-form">
       <h2>REPORT OF LOST, STOLEN, DAMAGED OR DESTROYED SEMI-EXPENDABLE</h2>
-      <div class="form-grid">
-        <div><b>Entity Name:</b> NUEVA VIZCAYA STATE UNIVERSITY</div><div><b>Fund Cluster:</b> {{ printing.item?.fund_cluster || '' }}</div>
-        <div><b>Department/Office:</b> {{ printing.item?.office_name || '' }}</div><div><b>RLSDDSP No.:</b> {{ printing.report_number }}</div>
-        <div><b>Accountable Officer:</b> {{ printing.reporter?.full_name || '' }}</div><div><b>RLSDDSP Date:</b> {{ fmtDate(printing.created_at) }}</div>
-        <div><b>Designation:</b> {{ printing.reporter?.job_title || '' }}</div><div><b>ICS No.:</b> {{ printing.ics_number || '' }}</div>
-        <div><b>Police Notified:</b> {{ printing.police_notified ? 'Yes' : 'No' }}<br>Police Station: {{ printing.police_station || '' }}<br>Date: {{ fmtDate(printing.police_date) }}</div><div><b>ICS Date:</b> {{ fmtDate(printing.ics_date) }}</div>
+      <div class="report-header">
+        <div class="header-left">
+          <div class="entity"><b>Entity Name:</b> NUEVA VIZCAYA STATE UNIVERSITY</div>
+          <div><b>Department/Office:</b> {{ printing.item?.office_name || '' }}</div>
+          <div><b>Accountable Officer:</b> {{ printing.reporter?.full_name || '' }}</div>
+          <div><b>Designation:</b> {{ printing.reporter?.job_title || '' }}</div>
+          <div class="police-line"><b>Police Notified:</b><span>{{ printing.police_notified ? '☒ Yes' : '☐ Yes' }}</span><span>{{ printing.police_notified ? '☐ No' : '☒ No' }}</span></div>
+          <div class="police-details"><span>Police Station: {{ printing.police_station || '________________________' }}</span><span>Date: {{ fmtDate(printing.police_date) || '____________' }}</span></div>
+        </div>
+        <div class="header-right">
+          <div><b>Fund Cluster:</b> {{ printing.item?.fund_cluster || '' }}</div>
+          <div><b>RLSDDSP No.:</b> {{ printing.report_number }}</div>
+          <div><b>RLSDDSP Date:</b> {{ fmtDate(printing.created_at) }}</div>
+          <div><b>ICS No.:</b> {{ printing.ics_number || '' }}</div>
+          <div><b>ICS Date:</b> {{ fmtDate(printing.ics_date) }}</div>
+        </div>
       </div>
-      <div class="status"><b>Status of Semi-expendable Property:</b> &nbsp; {{ mark('Lost') }} Lost &nbsp; {{ mark('Stolen') }} Stolen &nbsp; {{ mark('Damaged') }} Damaged &nbsp; {{ mark('Destroyed') }} Destroyed</div>
-      <table><thead><tr><th>Property No.</th><th>Description</th><th>Acquisition Cost</th></tr></thead><tbody><tr><td>{{ printing.item?.property_number }}</td><td>{{ printing.item?.description }}</td><td>{{ money(printing.item?.cost) }}</td></tr><tr v-for="n in 5" :key="n"><td>&nbsp;</td><td></td><td></td></tr></tbody></table>
-      <div class="circumstances"><b>Circumstances:</b><p>{{ printing.circumstances }}</p></div>
-      <div class="signatures"><div><p>I hereby certify that the item/s and circumstances stated above are true and correct.</p><hr><p>Signature over Printed Name of the Accountable Officer</p><hr class="short"><p>Date</p><p>Government Issued ID: _________________________<br>ID No.: _____________________________________<br>Date Issued: ________________________________</p></div><div><p>Noted by:</p><hr><p>Signature over Printed Name of the Immediate Supervisor</p><hr class="short"><p>Date</p></div></div>
-      <div class="notary"><b>SUBSCRIBED AND SWORN</b> to before me this _____ day of ______________, affiant exhibiting the above government issued identification card.<p>Doc. No. ________<br>Page No. ________<br>Book No. ________<br>Series of ________ <span>Notary Public</span></p></div>
+      <div class="report-status">
+        <div class="status-heading">Status of Semi-expendable Property : (check applicable box)</div>
+        <div class="status-options">
+          <span>{{ mark('Lost') }} Lost</span><span>{{ mark('Damaged') }} Damaged</span>
+          <span>{{ mark('Stolen') }} Stolen</span><span>{{ mark('Destroyed') }} Destroyed</span>
+        </div>
+      </div>
+      <table class="property-table">
+        <thead><tr><th>Property No.</th><th>Description</th><th>Acquisition Cost</th></tr></thead>
+        <tbody>
+          <tr><td>{{ printing.item?.property_number || '' }}</td><td>{{ printing.item?.description || printing.item?.article || '' }}</td><td>{{ money(printing.item?.cost) }}</td></tr>
+          <tr v-for="n in 6" :key="n"><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+      <div class="circumstances"><b>Circumstances:</b><div class="circumstance-lines">{{ printing.circumstances }}</div></div>
+      <div class="signature-area">
+        <div class="accountable-signature">
+          <p>I hereby certify that the item/s and circumstances stated above are true and correct.</p>
+          <div class="signature-line"></div>
+          <div class="signature-label">Signature over Printed Name of the Accountable Officer</div>
+          <div class="date-line"></div><div class="date-label">Date</div>
+          <div class="id-details">Government Issued ID: ______________________________<br>ID No.: ___________________________________________<br>Date Issued: ______________________________________</div>
+        </div>
+        <div class="supervisor-signature">
+          <p>Noted by:</p>
+          <div class="signature-line"></div>
+          <div class="signature-label">Signature over Printed Name of the Immediate Supervisor</div>
+          <div class="date-line"></div><div class="date-label">Date</div>
+        </div>
+      </div>
+      <div class="notary">
+        <div><b>SUBSCRIBED AND SWORN</b> to before me this ______ day of ________________, affiant exhibiting the above<br>government issued identification card.</div>
+        <div class="notary-bottom">
+          <div>Doc. No. ________<br>Page No. ________<br>Book No. ________<br>Series of ________</div>
+          <div class="notary-signature"><div></div>Notary Public</div>
+        </div>
+      </div>
     </section>
   </div>
 </template>
@@ -75,18 +117,41 @@ export default {
   body * { visibility: hidden !important; }
   .print-form, .print-form * { visibility: visible !important; }
   .print-form { display: block !important; position: absolute; top: 0; left: 0; width: 100%; color: #111; font: 9pt "Times New Roman", serif; }
-  .print-form h2 { text-align: center; font-size: 13pt; margin: 0 0 9px; }
-  .form-grid { display: grid; grid-template-columns: 1.2fr 1fr; border: 1px solid #111; }
-  .form-grid div { padding: 5px; min-height: 30px; border-bottom: 1px solid #111; }
-  .status { border: 1px solid #111; padding: 7px; }
-  .print-form table { width: 100%; border-collapse: collapse; }
-  .print-form th, .print-form td { border: 1px solid #111; padding: 6px; height: 23px; }
-  .circumstances { border: 1px solid #111; min-height: 90px; padding: 7px; }
-  .circumstances p { min-height: 55px; white-space: pre-wrap; border-bottom: 1px solid #777; }
-  .signatures { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #111; min-height: 190px; }
-  .signatures div { padding: 8px; }.signatures div + div { border-left: 1px solid #111; }
-  .signatures p { text-align: center; }.signatures p:first-child { text-align: left; }
-  .signatures hr { width: 80%; margin: 30px auto 5px; border-color: #111; }.signatures hr.short { width: 40%; margin-top: 16px; }
-  .notary { border: 1px solid #111; min-height: 110px; padding: 8px; }.notary p { margin-top: 15px; }.notary span { float: right; margin-right: 15%; }
+  .print-form h2 { text-align: center; font-size: 12pt; line-height: 1.2; margin: 0 0 12px; font-weight: bold; }
+  .report-header { display: grid; grid-template-columns: 58% 42%; border: 1.4px solid #111; }
+  .header-left, .header-right { min-width: 0; }
+  .header-left { border-right: 1.4px solid #111; }
+  .header-left > div, .header-right > div { min-height: 22px; padding: 3px 5px; }
+  .header-right > div { border-bottom: 1px solid #222; }
+  .header-right > div:last-child { border-bottom: 0; }
+  .entity { padding-top: 0 !important; }
+  .police-line { display: flex; align-items: center; gap: 16px; }
+  .police-line b { margin-right: 4px; }
+  .police-details { display: flex; justify-content: space-between; border-bottom: 1px solid #222; }
+  .report-status { border: 1.4px solid #111; border-top: 0; padding: 5px; }
+  .status-heading { margin-bottom: 5px; }
+  .status-options { display: grid; grid-template-columns: 1fr 1fr; padding-left: 14%; row-gap: 4px; }
+  .property-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .property-table th, .property-table td { border: 1.2px solid #111; padding: 3px 5px; height: 22px; }
+  .property-table th { text-align: center; font-weight: bold; }
+  .property-table th:nth-child(1), .property-table td:nth-child(1) { width: 21%; }
+  .property-table th:nth-child(2), .property-table td:nth-child(2) { width: 37%; }
+  .property-table th:nth-child(3), .property-table td:nth-child(3) { width: 42%; }
+  .circumstances { border: 1.4px solid #111; border-top: 0; min-height: 118px; padding: 5px; }
+  .circumstance-lines { min-height: 85px; margin: 8px 10% 0 12%; white-space: pre-wrap; border-bottom: 1px solid #777; line-height: 24px; }
+  .signature-area { display: grid; grid-template-columns: 58% 42%; border: 1.4px solid #111; border-top: 0; min-height: 205px; }
+  .accountable-signature { border-right: 1.4px solid #111; padding: 7px 5px; }
+  .supervisor-signature { padding: 7px 5px; }
+  .signature-area p { min-height: 35px; margin: 0; }
+  .signature-line { width: 72%; border-bottom: 1px solid #111; margin: 34px auto 5px; height: 1px; }
+  .signature-label, .date-label { text-align: center; }
+  .signature-label { min-height: 28px; }
+  .date-line { width: 34%; border-bottom: 1px solid #111; margin: 8px auto 4px; }
+  .date-label { margin-bottom: 14px; }
+  .id-details { line-height: 20px; }
+  .notary { border: 1.4px solid #111; border-top: 0; min-height: 125px; padding: 8px 5px; }
+  .notary-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; }
+  .notary-signature { width: 42%; text-align: center; margin-right: 3%; }
+  .notary-signature div { border-bottom: 1px solid #111; height: 1px; margin-bottom: 6px; }
 }
 </style>
