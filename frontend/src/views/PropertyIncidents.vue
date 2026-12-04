@@ -25,6 +25,37 @@
         <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-outline-secondary" @click="closeIncidentModal">Cancel</button><button class="btn btn-success" :disabled="saving">{{ saving ? 'Saving...' : (isAdmin ? 'Add and Approve Report' : 'Submit Report') }}</button></div></form>
       </section>
     </div>
+    <div v-if="showDetailsModal && selectedReport" class="incident-modal-backdrop" @click.self="closeDetailsModal">
+      <section class="incident-modal details-modal" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
+        <div class="incident-modal-header">
+          <div><h2 id="details-modal-title" class="h5 mb-1">Incident Report Details</h2><p class="small text-secondary mb-0">{{ selectedReport.report_number }}</p></div>
+          <button type="button" class="btn-close" aria-label="Close" @click="closeDetailsModal"></button>
+        </div>
+        <div class="details-grid">
+          <div><span>Property No.</span><strong>{{ selectedReport.item?.property_number || '-' }}</strong></div>
+          <div><span>Incident</span><strong>{{ selectedReport.incident_type }}</strong></div>
+          <div><span>Incident Date</span><strong>{{ fmtDate(selectedReport.incident_date) }}</strong></div>
+          <div><span>Reported By</span><strong>{{ selectedReport.reporter?.full_name || '-' }}</strong></div>
+          <div><span>Report Status</span><strong>{{ selectedReport.report_status }}</strong></div>
+          <div><span>Receipt</span><strong>{{ selectedReport.receipt?.receipt_type || '-' }} {{ selectedReport.receipt?.receipt_number || '' }}</strong></div>
+          <div><span>Receipt Date</span><strong>{{ fmtDate(selectedReport.receipt?.date_issued) || '-' }}</strong></div>
+          <div><span>Police Notified</span><strong>{{ selectedReport.police_notified ? 'Yes' : 'No' }}</strong></div>
+          <div v-if="selectedReport.police_notified"><span>Police Station</span><strong>{{ selectedReport.police_station || '-' }}</strong></div>
+          <div v-if="selectedReport.police_notified"><span>Date Notified</span><strong>{{ fmtDate(selectedReport.police_date) || '-' }}</strong></div>
+        </div>
+        <div class="details-section"><label>Circumstances</label><p>{{ selectedReport.circumstances || '-' }}</p></div>
+        <div v-if="selectedReport.review_remarks" class="details-section"><label>Review Remarks</label><p>{{ selectedReport.review_remarks }}</p></div>
+        <div class="d-flex justify-content-end flex-wrap gap-2 mt-4">
+          <button type="button" class="btn btn-outline-secondary" @click="closeDetailsModal">Close</button>
+          <button type="button" class="btn btn-outline-primary" @click="printReport(selectedReport)">Print Report</button>
+          <button v-if="isAdmin && selectedReport.report_status === 'Approved' && ['Lost', 'Stolen'].includes(selectedReport.incident_type) && selectedReport.item?.status === 'Lost'" type="button" class="btn btn-success" @click="openRecoveryModal(selectedReport)">Record Recovery</button>
+          <template v-if="isAdmin && selectedReport.report_status === 'Pending'">
+            <button type="button" class="btn btn-success" @click="review(selectedReport, 'Approved')">Approve</button>
+            <button type="button" class="btn btn-outline-danger" @click="review(selectedReport, 'Rejected')">Reject</button>
+          </template>
+        </div>
+      </section>
+    </div>
     <div v-if="showRecoveryModal" class="incident-modal-backdrop" @click.self="closeRecoveryModal">
       <section class="incident-modal recovery-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-modal-title">
         <div class="incident-modal-header">
@@ -58,7 +89,7 @@
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div class="card"><div class="card-header fw-semibold">{{ isAdmin ? 'Submitted Reports' : 'My Submitted Reports' }}</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
       <thead><tr><th>Report No.</th><th>Property No.</th><th>Incident</th><th>Date</th><th>Reported By</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @click="printReport(r)">Print</button><button v-if="isAdmin && r.report_status === 'Approved' && ['Lost', 'Stolen'].includes(r.incident_type) && r.item?.status === 'Lost'" class="btn btn-sm btn-outline-success me-1" @click="openRecoveryModal(r)">Record Recovery</button><template v-if="isAdmin && r.report_status === 'Pending'"><button class="btn btn-sm btn-success me-1" @click="review(r, 'Approved')">Approve</button><button class="btn btn-sm btn-outline-danger" @click="review(r, 'Rejected')">Reject</button></template></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
+      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary" @click="openDetailsModal(r)">Details</button></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
     </table></div></div>
     <section v-if="printing" class="print-form">
       <h2>REPORT OF LOST, STOLEN, DAMAGED OR DESTROYED SEMI-EXPENDABLE</h2>
@@ -127,7 +158,7 @@ import SearchableSelect from '@/components/SearchableSelect.vue'
 export default {
   name: 'PropertyIncidents',
   components: { SearchableSelect },
-  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], receipts: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
+  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], receipts: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showDetailsModal: false, selectedReport: null, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
   computed: {
     isAdmin() { return this.role === 'Administrator' },
     propertyOptions() {
@@ -153,12 +184,15 @@ export default {
   mounted() { this.loadPage() },
   methods: {
     openIncidentModal() { this.message = ''; this.showIncidentModal = true },
+    openDetailsModal(report) { this.selectedReport = report; this.showDetailsModal = true },
+    closeDetailsModal() { this.showDetailsModal = false; this.selectedReport = null },
     closeIncidentModal() { if (!this.saving) this.showIncidentModal = false },
     async loadPage() { this.error = ''; const receiptResponse = await fetch('/api/receipts'); const receiptData = await receiptResponse.json(); if (!receiptResponse.ok) { this.error = receiptData.error || 'Unable to load property receipts.'; return }; this.receipts = Array.isArray(receiptData) ? receiptData : []; if (this.isAdmin) { const r = await fetch('/api/items'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load inventory properties.'; return }; this.inventoryItems = Array.isArray(d) ? d : (d.items || []) } else { const r = await fetch('/api/item-lookup/mine'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load assigned properties.'; return }; this.myProperties = d }; await this.loadReports() },
     async loadReports() { try { const r = await fetch('/api/property-incidents'); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load reports.'); this.reports = d } catch(e) { this.error = e.message } },
     async submitReport() { this.saving = true; this.message = ''; try { const r = await fetch('/api/property-incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to submit report.'); this.message = this.isAdmin ? 'Incident report automatically approved and property status updated.' : 'Report submitted for Administrator review.'; this.form = { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' }; this.showIncidentModal = false; await this.loadPage() } catch(e) { this.message = e.message; this.messageClass = 'alert-danger' } finally { this.saving = false } },
     async review(r, decision) { const remarks = window.prompt(decision === 'Rejected' ? 'Reason for rejection:' : 'Review remarks (optional):'); if (decision === 'Rejected' && !String(remarks || '').trim()) return; if (!window.confirm(decision + ' this report?')) return; try { const response = await fetch('/api/property-incidents/' + r.id + '/review', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, review_remarks: remarks }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Review failed.'); await this.loadReports(); window.alert('Report ' + decision.toLowerCase() + '.') } catch(e) { window.alert(e.message) } },
     openRecoveryModal(r) {
+      this.showDetailsModal = false
       this.selectedRecovery = r
       this.recoveryError = ''
       this.recoveryForm = { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }
@@ -204,6 +238,14 @@ export default {
 .incident-modal-backdrop { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .48); }
 .incident-modal { width: 100%; max-width: 620px; max-height: calc(100vh - 40px); overflow-y: auto; padding: 28px; border: 1px solid rgba(32, 58, 40, .08); border-radius: 16px; background: #fff; box-shadow: 0 18px 55px rgba(0, 0, 0, .24); }
 .recovery-modal { max-width: 620px; }
+.details-modal { max-width: 760px; }
+.details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.details-grid > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.details-grid span, .details-section label { color: #6c7b70; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.details-grid strong { color: #26372b; overflow-wrap: anywhere; font-weight: 600; }
+.details-section { margin-top: 20px; padding: 14px; border-radius: 9px; background: #f6f8f6; }
+.details-section p { margin: 6px 0 0; white-space: pre-wrap; color: #34463a; }
+@media (max-width: 576px) { .details-grid { grid-template-columns: 1fr; } }
 .incident-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: -2px 0 24px; padding-bottom: 18px; border-bottom: 1px solid #e9eee9; }
 .incident-modal-header h2 { color: #26372b; font-weight: 650; }
 .incident-modal form .form-label { margin-bottom: 7px; color: #34463a; font-size: .9rem; font-weight: 600; }
