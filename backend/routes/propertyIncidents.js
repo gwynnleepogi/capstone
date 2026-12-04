@@ -13,15 +13,18 @@ router.get('/', async (req, res) => {
     const { data, error } = await q
     if (error) return res.status(500).json({ error: error.message })
     const ids = [...new Set((data || []).map(x => x.item_id))]
+    const receiptIds = [...new Set((data || []).map(x => x.property_receipt_id).filter(Boolean))]
     const people = [...new Set((data || []).flatMap(x => [x.reported_by, x.reviewed_by]).filter(Boolean))]
-    const [ir, ur] = await Promise.all([
+    const [ir, ur, rr] = await Promise.all([
       ids.length ? supabase.from('items').select('id, property_number, article, description, cost, condition, status, office_name, fund_cluster').in('id', ids) : { data: [], error: null },
-      people.length ? supabase.from('users').select('id, full_name, job_title, office_id').in('id', people) : { data: [], error: null }
+      people.length ? supabase.from('users').select('id, full_name, job_title, office_id').in('id', people) : { data: [], error: null },
+      receiptIds.length ? supabase.from('property_receipts').select('id, receipt_type, receipt_number, date_issued, status').in('id', receiptIds) : { data: [], error: null }
     ])
-    if (ir.error || ur.error) return res.status(500).json({ error: ir.error?.message || ur.error?.message })
+    if (ir.error || ur.error || rr.error) return res.status(500).json({ error: ir.error?.message || ur.error?.message || rr.error?.message })
     const items = Object.fromEntries((ir.data || []).map(x => [x.id, x]))
     const users = Object.fromEntries((ur.data || []).map(x => [x.id, x]))
-    res.json((data || []).map(x => ({ ...x, item: items[x.item_id] || null, reporter: users[x.reported_by] || null, reviewer: users[x.reviewed_by] || null })))
+    const receipts = Object.fromEntries((rr.data || []).map(x => [x.id, x]))
+    res.json((data || []).map(x => ({ ...x, item: items[x.item_id] || null, receipt: receipts[x.property_receipt_id] || null, reporter: users[x.reported_by] || null, reviewer: users[x.reviewed_by] || null })))
   } catch (e) { res.status(500).json({ error: e.message }) }
 })
 
