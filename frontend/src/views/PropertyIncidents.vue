@@ -2,19 +2,29 @@
   <div class="incident-page">
     <header class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
       <div><h1 class="h3 mb-1">{{ isAdmin ? 'Property Incident Reports' : 'Report Property Incident' }}</h1><p class="text-secondary mb-0">{{ isAdmin ? 'Review lost, stolen, damaged, and destroyed property reports.' : 'Submit a report for a property assigned to you.' }}</p></div>
-      <button class="btn btn-outline-success" @click="loadPage">Refresh</button>
+      <div class="d-flex gap-2 align-items-center">
+        <button class="btn btn-outline-success" @click="loadPage">Refresh</button>
+        <button class="btn btn-success" @click="openIncidentModal">{{ isAdmin ? 'Add Property Incident' : 'Report Property Incident' }}</button>
+      </div>
     </header>
-    <div class="card mb-4"><div class="card-header fw-semibold">{{ isAdmin ? 'Add Property Incident (Automatically Approved)' : 'Submit Incident Report' }}</div><div class="card-body">
-      <div v-if="message" class="alert" :class="messageClass">{{ message }}</div>
-      <form @submit.prevent="submitReport"><div class="row g-3">
-        <div class="col-md-6"><label class="form-label">{{ isAdmin ? 'Select Property' : 'Assigned Property' }}</label><select v-model="form.item_id" class="form-select" required><option value="">Select property</option><option v-for="r in (isAdmin ? inventoryItems : myProperties)" :key="r.id" :value="isAdmin ? r.id : r.item_id">{{ isAdmin ? r.property_number : r.items?.property_number }} — {{ isAdmin ? (r.description || r.article) : r.items?.description }}</option></select></div>
-        <div class="col-md-3"><label class="form-label">Incident Classification</label><select v-model="form.incident_type" class="form-select" required><option value="">Select</option><option>Lost</option><option>Stolen</option><option>Damaged</option><option>Destroyed</option></select></div>
-        <div class="col-md-3"><label class="form-label">Date of Incident</label><input v-model="form.incident_date" type="date" class="form-control" required></div>
-        <div class="col-12"><label class="form-label">Circumstances</label><textarea v-model.trim="form.circumstances" class="form-control" rows="3" required></textarea></div>
-        <div class="col-md-3"><label class="form-label">Police Notified?</label><select v-model="form.police_notified" class="form-select"><option :value="false">No</option><option :value="true">Yes</option></select></div>
-        <template v-if="form.police_notified"><div class="col-md-5"><label class="form-label">Police Station</label><input v-model.trim="form.police_station" class="form-control" required></div><div class="col-md-4"><label class="form-label">Date Notified</label><input v-model="form.police_date" type="date" class="form-control" required></div></template>
-      </div><p class="small text-secondary mt-3">{{ isAdmin ? 'This report will be automatically approved and the property status will be updated immediately.' : 'The Administrator must review the report. Inventory status changes after approval.' }}</p><button class="btn btn-success" :disabled="saving">{{ saving ? 'Saving...' : (isAdmin ? 'Add and Approve Report' : 'Submit Report') }}</button></form>
-    </div></div>
+    <div v-if="message" class="alert" :class="messageClass">{{ message }}</div>
+    <div v-if="showIncidentModal" class="incident-modal-backdrop" @click.self="closeIncidentModal">
+      <section class="incident-modal" role="dialog" aria-modal="true" aria-labelledby="incident-modal-title">
+        <div class="incident-modal-header">
+          <div><h2 id="incident-modal-title" class="h5 mb-1">{{ isAdmin ? 'Add Property Incident (Automatically Approved)' : 'Submit Incident Report' }}</h2><p class="small text-secondary mb-0">Complete the incident details below.</p></div>
+          <button type="button" class="btn-close" aria-label="Close" @click="closeIncidentModal"></button>
+        </div>
+        <form @submit.prevent="submitReport"><div class="row g-3">
+          <div class="col-12"><label class="form-label">{{ isAdmin ? 'Select Property' : 'Assigned Property' }}</label><select v-model="form.item_id" class="form-select" required><option value="">Select property</option><option v-for="r in (isAdmin ? inventoryItems : myProperties)" :key="r.id" :value="isAdmin ? r.id : r.item_id">{{ isAdmin ? r.property_number : r.items?.property_number }} — {{ isAdmin ? (r.description || r.article) : r.items?.description }}</option></select></div>
+          <div class="col-md-6"><label class="form-label">Incident Classification</label><select v-model="form.incident_type" class="form-select" required><option value="">Select</option><option>Lost</option><option>Stolen</option><option>Damaged</option><option>Destroyed</option></select></div>
+          <div class="col-md-6"><label class="form-label">Date of Incident</label><input v-model="form.incident_date" type="date" class="form-control" required></div>
+          <div class="col-12"><label class="form-label">Circumstances</label><textarea v-model.trim="form.circumstances" class="form-control" rows="4" required></textarea></div>
+          <div class="col-md-4"><label class="form-label">Police Notified?</label><select v-model="form.police_notified" class="form-select"><option :value="false">No</option><option :value="true">Yes</option></select></div>
+          <template v-if="form.police_notified"><div class="col-md-4"><label class="form-label">Police Station</label><input v-model.trim="form.police_station" class="form-control" required></div><div class="col-md-4"><label class="form-label">Date Notified</label><input v-model="form.police_date" type="date" class="form-control" required></div></template>
+        </div><p class="small text-secondary mt-3">{{ isAdmin ? 'This report will be automatically approved and the property status will be updated immediately.' : 'The Administrator must review the report. Inventory status changes after approval.' }}</p>
+        <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-outline-secondary" @click="closeIncidentModal">Cancel</button><button class="btn btn-success" :disabled="saving">{{ saving ? 'Saving...' : (isAdmin ? 'Add and Approve Report' : 'Submit Report') }}</button></div></form>
+      </section>
+    </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div class="card"><div class="card-header fw-semibold">{{ isAdmin ? 'Submitted Reports' : 'My Submitted Reports' }}</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
       <thead><tr><th>Report No.</th><th>Property No.</th><th>Incident</th><th>Date</th><th>Reported By</th><th>Status</th><th>Actions</th></tr></thead>
@@ -40,13 +50,13 @@
 <script>
 export default {
   name: 'PropertyIncidents',
-  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
+  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
   computed: { isAdmin() { return this.role === 'Administrator' } },
   mounted() { this.loadPage() },
   methods: {
     async loadPage() { this.error = ''; if (this.isAdmin) { const r = await fetch('/api/items'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load inventory properties.'; return }; this.inventoryItems = Array.isArray(d) ? d : (d.items || []) } else { const r = await fetch('/api/item-lookup/mine'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load assigned properties.'; return }; this.myProperties = d }; await this.loadReports() },
     async loadReports() { try { const r = await fetch('/api/property-incidents'); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load reports.'); this.reports = d } catch(e) { this.error = e.message } },
-    async submitReport() { this.saving = true; this.message = ''; try { const r = await fetch('/api/property-incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to submit report.'); this.message = this.isAdmin ? 'Incident report automatically approved and property status updated.' : 'Report submitted for Administrator review.'; this.form = { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' }; await this.loadPage() } catch(e) { this.message = e.message; this.messageClass = 'alert-danger' } finally { this.saving = false } },
+    async submitReport() { this.saving = true; this.message = ''; try { const r = await fetch('/api/property-incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to submit report.'); this.message = this.isAdmin ? 'Incident report automatically approved and property status updated.' : 'Report submitted for Administrator review.'; this.form = { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' }; this.showIncidentModal = false; await this.loadPage() } catch(e) { this.message = e.message; this.messageClass = 'alert-danger' } finally { this.saving = false } },
     async review(r, decision) { const remarks = window.prompt(decision === 'Rejected' ? 'Reason for rejection:' : 'Review remarks (optional):'); if (decision === 'Rejected' && !String(remarks || '').trim()) return; if (!window.confirm(decision + ' this report?')) return; try { const response = await fetch('/api/property-incidents/' + r.id + '/review', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, review_remarks: remarks }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Review failed.'); await this.loadReports(); window.alert('Report ' + decision.toLowerCase() + '.') } catch(e) { window.alert(e.message) } },
     printReport(r) { this.printing = r; this.$nextTick(() => window.print()) },
     mark(type) { return this.printing.incident_type === type ? '☒' : '☐' },
