@@ -403,19 +403,24 @@
                   Condition <i :class="sortIcon('condition')"></i>
                 </button>
               </th>
+              <th>
+                <button type="button" class="sort-header" @click="sortBy('status')">
+                  Status <i :class="sortIcon('status')"></i>
+                </button>
+              </th>
               <th class="actions-column">Actions</th>
             </tr>
           </thead>
 
           <tbody>
             <tr v-if="loading">
-              <td colspan="9" class="text-center py-5">Loading properties...</td>
+              <td colspan="10" class="text-center py-5">Loading properties...</td>
             </tr>
             <tr v-else-if="error">
-              <td colspan="9" class="text-center text-danger py-5">{{ error }}</td>
+              <td colspan="10" class="text-center text-danger py-5">{{ error }}</td>
             </tr>
             <tr v-else-if="filteredItems.length === 0">
-              <td colspan="9" class="text-center text-secondary py-5">
+              <td colspan="10" class="text-center text-secondary py-5">
                 No properties found.
               </td>
             </tr>
@@ -442,6 +447,11 @@
               <td>
                 <span class="badge" :class="getConditionClass(item.condition)">
                   {{ item.condition || '-' }}
+                </span>
+              </td>
+              <td>
+                <span class="badge" :class="getStatusClass(item.status)">
+                  {{ item.status || '-' }}
                 </span>
               </td>
               <td>
@@ -1167,7 +1177,7 @@ export default {
     },
 
     statusOptions() {
-      return ['Issued', 'Returned']
+      return ['Issued', 'Returned', 'Lost']
     },
 
     officeSelectOptions() {
