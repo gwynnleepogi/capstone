@@ -146,7 +146,7 @@ export default {
   .property-table th:nth-child(2), .property-table td:nth-child(2) { width: 37%; }
   .property-table th:nth-child(3), .property-table td:nth-child(3) { width: 42%; }
   .circumstances { border: 1.4px solid #111; border-top: 0; min-height: 118px; padding: 5px; }
-  .circumstance-lines { min-height: 85px; margin: 8px 10% 0 12%; white-space: pre-wrap; line-height: 24px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #777 23px, #777 24px); }
+  .circumstance-lines { min-height: 96px; margin: 6px 5px 0; padding: 0 4px; white-space: pre-wrap; line-height: 24px; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 22px, #111 22px, #111 23px); background-position: left top; background-repeat: repeat-y; }
   .signature-area { display: grid; grid-template-columns: 58% 42%; border: 1.4px solid #111; border-top: 0; min-height: 205px; }
   .accountable-signature { border-right: 1.4px solid #111; padding: 7px 5px; }
   .supervisor-signature { padding: 7px 5px; }
@@ -158,10 +158,10 @@ export default {
   .date-label { margin-bottom: 14px; }
   .id-details { line-height: 20px; }
   .id-details .blank-field { min-width: 180px; }
-  .notary-sentence { line-height: 1.6; }
-  .notary-day-line, .notary-month-line { display: inline-block; height: 12px; border-bottom: 1px solid #111; vertical-align: baseline; }
-  .notary-day-line { width: 42px; }
-  .notary-month-line { width: 125px; }
+  .notary-sentence { line-height: 2; }
+  .notary-day-line, .notary-month-line { display: inline-block !important; height: 13px; vertical-align: baseline; border-bottom: 1.5px solid #111 !important; box-shadow: 0 1px 0 #111; white-space: nowrap; }
+  .notary-day-line { width: 48px; }
+  .notary-month-line { width: 135px; }
   .notary-records { line-height: 19px; }
   .notary-records i { display: inline-block; width: 55px; height: 12px; border-bottom: 1px solid #111; }
   .notary { border: 1.4px solid #111; border-top: 0; min-height: 125px; padding: 8px 5px; }
