@@ -27,27 +27,70 @@ router.get('/', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    if (!STAFF.includes(req.role)) return res.status(403).json({ error: 'Only employees can submit incident reports.' })
+    const isAdmin = req.role === 'Administrator'
+    if (!isAdmin && !STAFF.includes(req.role)) return res.status(403).json({ error: 'You are not allowed to submit incident reports.' })
     const { item_id, incident_type, incident_date, police_notified, police_station, police_date, circumstances } = req.body
     if (!item_id || !TYPES.includes(incident_type) || !incident_date || !String(circumstances || '').trim()) return res.status(400).json({ error: 'Complete the property, incident type, incident date, and circumstances.' })
     if (police_notified && (!police_station || !police_date)) return res.status(400).json({ error: 'Police station and notification date are required when police were notified.' })
-    const { data: receipt, error: re } = await supabase.from('property_receipts').select('id, receipt_number, receipt_type, date_issued').eq('item_id', item_id).eq('issued_to', req.profile.id).eq('status', 'Issued').order('date_issued', { ascending: false }).limit(1).maybeSingle()
-    if (re) return res.status(500).json({ error: re.message })
-    if (!receipt) return res.status(404).json({ error: 'This property is not currently assigned to you.' })
-    const { data: duplicate, error: de } = await supabase.from('property_incident_reports').select('id').eq('item_id', item_id).eq('report_status', 'Pending').maybeSingle()
-    if (de) return res.status(500).json({ error: de.message })
-    if (duplicate) return res.status(409).json({ error: 'This property already has a pending incident report.' })
-    const { data, error } = await supabase.from('property_incident_reports').insert({
-      report_number: 'RLSDDSP-' + new Date().getFullYear() + '-' + Date.now().toString().slice(-8),
-      item_id, property_receipt_id: receipt.id, reported_by: req.profile.id, incident_type, incident_date,
-      police_notified: Boolean(police_notified), police_station: police_notified ? police_station : null,
-      police_date: police_notified ? police_date : null, circumstances: String(circumstances).trim(),
+
+    const { data: item, error: itemError } = await supabase.from('items').select('id, property_number, status').eq('id', item_id).single()
+    if (itemError || !item) return res.status(404).json({ error: 'Property not found.' })
+    if (['Lost', 'Returned'].includes(item.status)) return res.status(409).json({ error: 'This property is already marked Lost or Returned.' })
+
+    const { data: receipts, error: receiptError } = await supabase.from('property_receipts')
+      .select('id, item_id, receipt_number, receipt_type, date_issued, status, issued_to')
+      .eq('item_id', item_id).order('date_issued', { ascending: false })
+    if (receiptError) return res.status(500).json({ error: receiptError.message })
+    const receipt = (receipts || []).find(x => x.status === 'Issued') || (receipts || [])[0]
+    if (!receipt) return res.status(404).json({ error: 'No original receipt was found for this property.' })
+    if (!isAdmin && (receipt.status !== 'Issued' || String(receipt.issued_to) !== String(req.profile.id))) return res.status(403).json({ error: 'This property is not currently assigned to your account.' })
+
+    const { data: duplicate, error: duplicateError } = await supabase.from('property_incident_reports').select('id')
+      .eq('item_id', item_id).in('report_status', ['Pending', 'Approved']).maybeSingle()
+    if (duplicateError) return res.status(500).json({ error: duplicateError.message })
+    if (duplicate) return res.status(409).json({ error: 'An active incident report already exists for this property.' })
+
+    const reporterId = isAdmin ? (receipt.issued_to || req.profile.id) : req.profile.id
+    const reportNumber = 'RLSDDSP-' + new Date().getFullYear() + '-' + Date.now().toString().slice(-8)
+    const { data: report, error } = await supabase.from('property_incident_reports').insert({
+      report_number: reportNumber, item_id, property_receipt_id: receipt.id, reported_by: reporterId,
+      incident_type, incident_date, police_notified: Boolean(police_notified),
+      police_station: police_notified ? police_station : null, police_date: police_notified ? police_date : null,
+      circumstances: String(circumstances).trim(),
       ics_number: receipt.receipt_type === 'ICS' ? receipt.receipt_number : null,
-      ics_date: receipt.receipt_type === 'ICS' ? receipt.date_issued : null, report_status: 'Pending'
+      ics_date: receipt.receipt_type === 'ICS' ? receipt.date_issued : null,
+      report_status: isAdmin ? 'Approved' : 'Pending',
+      reviewed_by: isAdmin ? req.profile.id : null,
+      reviewed_at: isAdmin ? new Date().toISOString() : null,
+      review_remarks: isAdmin ? 'Automatically approved because the report was created by an Administrator.' : null
     }).select().single()
     if (error) return res.status(500).json({ error: error.message })
-    await createAuditLog('Created', item_id, null, JSON.stringify(data), 'Submitted ' + incident_type + ' property incident report ' + data.report_number, req.profile.id)
-    res.status(201).json(data)
+
+    if (isAdmin) {
+      if (incident_type === 'Lost' || incident_type === 'Stolen') {
+        const { error: updateError } = await supabase.from('items').update({ status: 'Lost', accountable_employee: null }).eq('id', item_id)
+        if (updateError) return res.status(500).json({ error: updateError.message })
+        const { error: receiptUpdateError } = await supabase.from('property_receipts').update({ status: 'Lost' }).eq('id', receipt.id)
+        if (receiptUpdateError) return res.status(500).json({ error: receiptUpdateError.message })
+      } else {
+        const { data: accountable, error: userError } = await supabase.from('users').select('office_id').eq('id', reporterId).maybeSingle()
+        if (userError) return res.status(500).json({ error: userError.message })
+        const { error: returnError } = await supabase.from('item_returns').insert({
+          item_id, property_receipt_id: receipt.id, returned_by: reporterId,
+          office_id: accountable?.office_id || null, return_date: incident_date,
+          condition_after_return: 'Unserviceable', return_reason: incident_type + ' property incident',
+          remarks: circumstances
+        })
+        if (returnError) return res.status(500).json({ error: returnError.message })
+        const { error: updateError } = await supabase.from('items').update({ condition: 'Unserviceable', status: 'Returned', accountable_employee: null }).eq('id', item_id)
+        if (updateError) return res.status(500).json({ error: updateError.message })
+        const { error: receiptUpdateError } = await supabase.from('property_receipts').update({ status: 'Returned' }).eq('id', receipt.id)
+        if (receiptUpdateError) return res.status(500).json({ error: receiptUpdateError.message })
+        await supabase.from('property_receipts').update({ status: 'Returned' }).eq('item_id', item_id).eq('transaction_type', 'Acquisition')
+      }
+    }
+    await createAuditLog('Created', item_id, null, JSON.stringify(report), (isAdmin ? 'Administrator directly recorded and approved ' : 'Submitted ') + incident_type + ' property incident report ' + reportNumber, req.profile.id)
+    res.status(201).json(report)
   } catch (e) { res.status(500).json({ error: e.message }) }
 })
 
