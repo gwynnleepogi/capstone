@@ -132,7 +132,10 @@ export default {
     isAdmin() { return this.role === 'Administrator' },
     propertyOptions() {
       const properties = this.isAdmin ? this.inventoryItems : this.myProperties
-      return properties.map(record => {
+      return properties.filter(record => {
+        const item = this.isAdmin ? record : record.items
+        return item?.status === 'Issued'
+      }).map(record => {
         const item = this.isAdmin ? record : record.items
         const itemId = this.isAdmin ? record.id : record.item_id
         const assignedTo = item?.accountable_employee || 'No assigned employee'
