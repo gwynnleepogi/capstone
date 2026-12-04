@@ -16,6 +16,7 @@ import InventoryMovementHistory from '@/views/InventoryMovementHistory.vue'
 import AccountRequests from '@/views/AccountRequests.vue'
 import PasswordResetRequests from '@/views/PasswordResetRequests.vue'
 import BackupRestore from '@/views/BackupRestore.vue'
+import PropertyIncidents from '@/views/PropertyIncidents.vue'
 
 
 const router = createRouter({
@@ -82,6 +83,12 @@ const router = createRouter({
       name: 'PropertyReceipts',
       component: PropertyReceipts,
       meta: { roles: ['Administrator'] }
+    },
+    {
+      path: '/property-incidents',
+      name: 'PropertyIncidents',
+      component: PropertyIncidents,
+      meta: { roles: ['Administrator', 'Teacher', 'Non-Teaching Staff'] }
     },
     {
       path: '/my-returns',
