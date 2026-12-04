@@ -25,10 +25,40 @@
         <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-outline-secondary" @click="closeIncidentModal">Cancel</button><button class="btn btn-success" :disabled="saving">{{ saving ? 'Saving...' : (isAdmin ? 'Add and Approve Report' : 'Submit Report') }}</button></div></form>
       </section>
     </div>
+    <div v-if="showRecoveryModal" class="incident-modal-backdrop" @click.self="closeRecoveryModal">
+      <section class="incident-modal recovery-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-modal-title">
+        <div class="incident-modal-header">
+          <div><h2 id="recovery-modal-title" class="h5 mb-1">Record Property Recovery</h2><p class="small text-secondary mb-0">Inspect the recovered property and record its condition.</p></div>
+          <button type="button" class="btn-close" aria-label="Close" @click="closeRecoveryModal"></button>
+        </div>
+        <div v-if="recoveryError" class="alert alert-danger">{{ recoveryError }}</div>
+        <div v-if="selectedRecovery" class="mb-3 p-3 rounded bg-light">
+          <div><strong>Property No.:</strong> {{ selectedRecovery.item?.property_number || '-' }}</div>
+          <div><strong>Incident:</strong> {{ selectedRecovery.incident_type }}</div>
+          <div><strong>Reported By:</strong> {{ selectedRecovery.reporter?.full_name || '-' }}</div>
+        </div>
+        <form @submit.prevent="recoverProperty">
+          <div class="mb-3">
+            <label class="form-label">Condition After Recovery</label>
+            <select v-model="recoveryForm.condition" class="form-select" required>
+              <option value="Serviceable">Serviceable</option>
+              <option value="Unserviceable">Unserviceable</option>
+            </select>
+            <small class="text-secondary">Serviceable properties will be restored to their original accountable employee. Unserviceable properties will be recorded as returned.</small>
+          </div>
+          <div class="mb-3"><label class="form-label">Recovery Date</label><input v-model="recoveryForm.recovery_date" type="date" class="form-control" required></div>
+          <div class="mb-3"><label class="form-label">Recovery Remarks</label><textarea v-model.trim="recoveryForm.remarks" class="form-control" rows="3" placeholder="Enter inspection or recovery notes (optional)"></textarea></div>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" class="btn btn-outline-secondary" @click="closeRecoveryModal" :disabled="recoverySaving">Cancel</button>
+            <button type="submit" class="btn btn-success" :disabled="recoverySaving">{{ recoverySaving ? 'Saving...' : 'Record Recovery' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div class="card"><div class="card-header fw-semibold">{{ isAdmin ? 'Submitted Reports' : 'My Submitted Reports' }}</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
       <thead><tr><th>Report No.</th><th>Property No.</th><th>Incident</th><th>Date</th><th>Reported By</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @click="printReport(r)">Print</button><button v-if="isAdmin && r.report_status === 'Approved' && ['Lost', 'Stolen'].includes(r.incident_type) && r.item?.status === 'Lost'" class="btn btn-sm btn-outline-success me-1" @click="recoverProperty(r)">Record Recovery</button><template v-if="isAdmin && r.report_status === 'Pending'"><button class="btn btn-sm btn-success me-1" @click="review(r, 'Approved')">Approve</button><button class="btn btn-sm btn-outline-danger" @click="review(r, 'Rejected')">Reject</button></template></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
+      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @click="printReport(r)">Print</button><button v-if="isAdmin && r.report_status === 'Approved' && ['Lost', 'Stolen'].includes(r.incident_type) && r.item?.status === 'Lost'" class="btn btn-sm btn-outline-success me-1" @click="openRecoveryModal(r)">Record Recovery</button><template v-if="isAdmin && r.report_status === 'Pending'"><button class="btn btn-sm btn-success me-1" @click="review(r, 'Approved')">Approve</button><button class="btn btn-sm btn-outline-danger" @click="review(r, 'Rejected')">Reject</button></template></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
     </table></div></div>
     <section v-if="printing" class="print-form">
       <h2>REPORT OF LOST, STOLEN, DAMAGED OR DESTROYED SEMI-EXPENDABLE</h2>
@@ -94,7 +124,7 @@
 <script>
 export default {
   name: 'PropertyIncidents',
-  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
+  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
   computed: { isAdmin() { return this.role === 'Administrator' } },
   mounted() { this.loadPage() },
   methods: {
@@ -104,35 +134,38 @@ export default {
     async loadReports() { try { const r = await fetch('/api/property-incidents'); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load reports.'); this.reports = d } catch(e) { this.error = e.message } },
     async submitReport() { this.saving = true; this.message = ''; try { const r = await fetch('/api/property-incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to submit report.'); this.message = this.isAdmin ? 'Incident report automatically approved and property status updated.' : 'Report submitted for Administrator review.'; this.form = { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' }; this.showIncidentModal = false; await this.loadPage() } catch(e) { this.message = e.message; this.messageClass = 'alert-danger' } finally { this.saving = false } },
     async review(r, decision) { const remarks = window.prompt(decision === 'Rejected' ? 'Reason for rejection:' : 'Review remarks (optional):'); if (decision === 'Rejected' && !String(remarks || '').trim()) return; if (!window.confirm(decision + ' this report?')) return; try { const response = await fetch('/api/property-incidents/' + r.id + '/review', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, review_remarks: remarks }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Review failed.'); await this.loadReports(); window.alert('Report ' + decision.toLowerCase() + '.') } catch(e) { window.alert(e.message) } },
-    async recoverProperty(r) {
-      const condition = window.prompt('Inspect the recovered property. Enter Serviceable or Unserviceable:', 'Serviceable')
-      if (!condition) return
-      const normalizedCondition = String(condition).trim()
-      if (!['Serviceable', 'Unserviceable'].includes(normalizedCondition)) {
-        window.alert('Enter exactly Serviceable or Unserviceable.')
-        return
-      }
-      const recoveryDate = window.prompt('Recovery date (YYYY-MM-DD):', new Date().toISOString().slice(0, 10))
-      if (!recoveryDate) return
-      const remarks = window.prompt('Recovery remarks (optional):', '')
-      if (remarks === null) return
-      if (!window.confirm('Record this property as recovered and inspected?')) return
+    openRecoveryModal(r) {
+      this.selectedRecovery = r
+      this.recoveryError = ''
+      this.recoveryForm = { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }
+      this.showRecoveryModal = true
+    },
+    closeRecoveryModal() {
+      if (!this.recoverySaving) this.showRecoveryModal = false
+    },
+    async recoverProperty() {
+      if (!this.selectedRecovery) return
+      this.recoverySaving = true
+      this.recoveryError = ''
       try {
-        const response = await fetch('/api/property-incidents/' + r.id + '/recover', {
+        const response = await fetch('/api/property-incidents/' + this.selectedRecovery.id + '/recover', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ recovery_date: recoveryDate, condition: normalizedCondition, remarks })
+          body: JSON.stringify(this.recoveryForm)
         })
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Unable to record recovery.')
-        this.message = normalizedCondition === 'Serviceable'
-          ? 'Recovery recorded. Property is now Available and can be issued again.'
+        this.message = this.recoveryForm.condition === 'Serviceable'
+          ? 'Recovery recorded. The original accountable employee and Issued status have been restored.'
           : 'Recovery recorded. Property is marked Returned and Unserviceable.'
         this.messageClass = 'alert-success'
+        this.showRecoveryModal = false
+        this.selectedRecovery = null
         await this.loadPage()
       } catch (e) {
-        this.message = e.message
-        this.messageClass = 'alert-danger'
+        this.recoveryError = e.message
+      } finally {
+        this.recoverySaving = false
       }
     },
     printReport(r) { this.printing = r; this.$nextTick(() => window.print()) },
@@ -144,6 +177,11 @@ export default {
 </script>
 <style scoped>
 .incident-page { color: #26372b; }
+.incident-modal-backdrop { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .48); }
+.incident-modal { width: 100%; max-width: 760px; max-height: calc(100vh - 40px); overflow-y: auto; padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .22); }
+.recovery-modal { max-width: 620px; }
+.incident-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+@media (max-width: 576px) { .incident-modal-backdrop { padding: 10px; } .incident-modal { padding: 18px; max-height: calc(100vh - 20px); } }
 .print-form { display: none; }
 @media print {
   @page { size: A4 portrait; margin: 7mm 12mm 10mm; }
