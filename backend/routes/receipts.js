@@ -144,6 +144,31 @@ router.post('/', async (req, res) => {
       return res.status(404).json({ error: 'One or more selected properties were not found.' })
     }
 
+    // A property can have only one currently active issuance receipt.
+    // Previous receipts remain in history after a transfer because their
+    // status is changed to "Transferred".
+    const { data: activeReceipts, error: activeReceiptError } = await supabase
+      .from('property_receipts')
+      .select('item_id')
+      .in('item_id', selectedIds)
+      .eq('status', 'Issued')
+
+    if (activeReceiptError) {
+      return res.status(500).json({ error: activeReceiptError.message })
+    }
+
+    if (activeReceipts && activeReceipts.length > 0) {
+      const duplicateItemIds = new Set(activeReceipts.map(receipt => String(receipt.item_id)))
+      const duplicateItems = items
+        .filter(item => duplicateItemIds.has(String(item.id)))
+        .map(item => item.property_number || item.description || String(item.id))
+
+      return res.status(409).json({
+        error: 'A receipt already exists for one or more selected properties that are currently issued. Refresh the list and check the existing receipt before creating another.',
+        duplicate_items: duplicateItems
+      })
+    }
+
     const employeeNames = [...new Set(items.map(item => String(item.accountable_employee || '').trim()))]
     if (employeeNames.length !== 1 || !employeeNames[0]) {
       return res.status(400).json({ error: 'Select properties assigned to the same employee.' })
