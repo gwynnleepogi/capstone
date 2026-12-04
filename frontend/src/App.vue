@@ -1876,4 +1876,36 @@ body {
   }
 }
 
+
+/* Property incident report: print only the official form, never the app shell. */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body, #app {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #app .print-form,
+  #app .print-form * {
+    visibility: visible !important;
+  }
+  #app .print-form {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+}
 </style>
