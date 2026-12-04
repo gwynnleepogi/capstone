@@ -77,8 +77,8 @@
         <div class="header-right">
           <div><b>RLSDDSP No.:</b> {{ printing.report_number }}</div>
           <div><b>RLSDDSP Date:</b> {{ fmtDate(printing.created_at) }}</div>
-          <div><b>ICS No.:</b> {{ printing.ics_number || '' }}</div>
-          <div><b>ICS Date:</b> {{ fmtDate(printing.ics_date) }}</div>
+          <template v-if="printing.receipt?.receipt_type === 'ICS'"><div><b>ICS No.:</b> {{ printing.receipt.receipt_number || '' }}</div><div><b>ICS Date:</b> {{ fmtDate(printing.receipt.date_issued) }}</div></template>
+          <template v-else-if="printing.receipt?.receipt_type === 'PAR'"><div><b>PAR No.:</b> {{ printing.receipt.receipt_number || '' }}</div><div><b>PAR Date:</b> {{ fmtDate(printing.receipt.date_issued) }}</div></template>
         </div>
       </div>
       <div class="report-status">
@@ -127,14 +127,16 @@ import SearchableSelect from '@/components/SearchableSelect.vue'
 export default {
   name: 'PropertyIncidents',
   components: { SearchableSelect },
-  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
+  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], receipts: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
   computed: {
     isAdmin() { return this.role === 'Administrator' },
     propertyOptions() {
       const properties = this.isAdmin ? this.inventoryItems : this.myProperties
+      const activeReceiptIds = new Set(this.receipts.filter(receipt => receipt.status === 'Issued').map(receipt => String(receipt.item_id)))
       return properties.filter(record => {
         const item = this.isAdmin ? record : record.items
-        return item?.status === 'Issued'
+        const itemId = this.isAdmin ? record.id : record.item_id
+        return item?.status === 'Issued' && activeReceiptIds.has(String(itemId))
       }).map(record => {
         const item = this.isAdmin ? record : record.items
         const itemId = this.isAdmin ? record.id : record.item_id
@@ -152,7 +154,7 @@ export default {
   methods: {
     openIncidentModal() { this.message = ''; this.showIncidentModal = true },
     closeIncidentModal() { if (!this.saving) this.showIncidentModal = false },
-    async loadPage() { this.error = ''; if (this.isAdmin) { const r = await fetch('/api/items'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load inventory properties.'; return }; this.inventoryItems = Array.isArray(d) ? d : (d.items || []) } else { const r = await fetch('/api/item-lookup/mine'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load assigned properties.'; return }; this.myProperties = d }; await this.loadReports() },
+    async loadPage() { this.error = ''; const receiptResponse = await fetch('/api/receipts'); const receiptData = await receiptResponse.json(); if (!receiptResponse.ok) { this.error = receiptData.error || 'Unable to load property receipts.'; return }; this.receipts = Array.isArray(receiptData) ? receiptData : []; if (this.isAdmin) { const r = await fetch('/api/items'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load inventory properties.'; return }; this.inventoryItems = Array.isArray(d) ? d : (d.items || []) } else { const r = await fetch('/api/item-lookup/mine'); const d = await r.json(); if (!r.ok) { this.error = d.error || 'Unable to load assigned properties.'; return }; this.myProperties = d }; await this.loadReports() },
     async loadReports() { try { const r = await fetch('/api/property-incidents'); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load reports.'); this.reports = d } catch(e) { this.error = e.message } },
     async submitReport() { this.saving = true; this.message = ''; try { const r = await fetch('/api/property-incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to submit report.'); this.message = this.isAdmin ? 'Incident report automatically approved and property status updated.' : 'Report submitted for Administrator review.'; this.form = { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' }; this.showIncidentModal = false; await this.loadPage() } catch(e) { this.message = e.message; this.messageClass = 'alert-danger' } finally { this.saving = false } },
     async review(r, decision) { const remarks = window.prompt(decision === 'Rejected' ? 'Reason for rejection:' : 'Review remarks (optional):'); if (decision === 'Rejected' && !String(remarks || '').trim()) return; if (!window.confirm(decision + ' this report?')) return; try { const response = await fetch('/api/property-incidents/' + r.id + '/review', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, review_remarks: remarks }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Review failed.'); await this.loadReports(); window.alert('Report ' + decision.toLowerCase() + '.') } catch(e) { window.alert(e.message) } },
