@@ -139,4 +139,33 @@ router.put('/:id/review', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }) }
 })
 
+
+router.put('/:id/recover', async (req, res) => {
+  try {
+    if (req.role !== 'Administrator') return res.status(403).json({ error: 'Administrator access required.' })
+    const { recovery_date, condition, remarks } = req.body
+    if (!recovery_date || !['Serviceable', 'Unserviceable'].includes(condition)) {
+      return res.status(400).json({ error: 'Recovery date and a valid property condition are required.' })
+    }
+    const { data: report, error: reportError } = await supabase.from('property_incident_reports').select('*').eq('id', req.params.id).single()
+    if (reportError || !report) return res.status(404).json({ error: 'Incident report not found.' })
+    if (report.report_status !== 'Approved' || !['Lost', 'Stolen'].includes(report.incident_type)) {
+      return res.status(409).json({ error: 'Only approved Lost or Stolen reports can be recovered.' })
+    }
+    const { data: item, error: itemError } = await supabase.from('items').select('id, property_number, status').eq('id', report.item_id).single()
+    if (itemError || !item) return res.status(404).json({ error: 'Property not found.' })
+    if (item.status !== 'Lost') return res.status(409).json({ error: 'This property is no longer marked Lost. Refresh and check its current status.' })
+
+    const nextStatus = condition === 'Serviceable' ? 'Available' : 'Returned'
+    const { data: updated, error: updateError } = await supabase.from('items')
+      .update({ status: nextStatus, condition, accountable_employee: null })
+      .eq('id', item.id).eq('status', 'Lost').select().single()
+    if (updateError || !updated) return res.status(500).json({ error: updateError?.message || 'Unable to update the recovered property.' })
+
+    await createAuditLog('Updated', item.id, JSON.stringify(item), JSON.stringify({ status: nextStatus, condition, recovery_date, remarks: String(remarks || '').trim() || null }),
+      'Recovered property ' + (item.property_number || item.id) + ' from incident report ' + report.report_number + ' on ' + recovery_date + '. Condition: ' + condition + (remarks ? '. Remarks: ' + String(remarks).trim() : ''), req.profile.id)
+    res.json({ message: 'Property recovery recorded.', status: nextStatus, condition })
+  } catch (e) { res.status(500).json({ error: e.message }) }
+})
+
 module.exports = router
