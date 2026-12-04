@@ -140,6 +140,13 @@
           My Properties
         </router-link>
 
+        <router-link v-if="canAccess(['Teacher', 'Non-Teaching Staff'])" to="/property-incidents" class="nav-link" @click="menuOpen = false">
+          <i class="bi bi-file-earmark-medical"></i> Report Lost / Damaged Property
+        </router-link>
+        <router-link v-if="canAccess(['Administrator'])" to="/property-incidents" class="nav-link" @click="menuOpen = false">
+          <i class="bi bi-file-earmark-medical"></i> Property Incident Reports
+        </router-link>
+
         <router-link
           v-if="canAccess(['Teacher', 'Non-Teaching Staff'])"
           to="/my-returns"
