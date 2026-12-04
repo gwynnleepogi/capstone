@@ -1899,13 +1899,15 @@ body {
   }
   #app .print-form {
     display: block !important;
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
+    break-before: avoid !important;
+    break-after: avoid !important;
   }
 }
 </style>
