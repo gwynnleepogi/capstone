@@ -156,15 +156,34 @@ router.put('/:id/recover', async (req, res) => {
     if (itemError || !item) return res.status(404).json({ error: 'Property not found.' })
     if (item.status !== 'Lost') return res.status(409).json({ error: 'This property is no longer marked Lost. Refresh and check its current status.' })
 
-    const nextStatus = condition === 'Serviceable' ? 'Available' : 'Returned'
+    const { data: receipt, error: receiptError } = await supabase.from('property_receipts')
+      .select('id, issued_to').eq('id', report.property_receipt_id).single()
+    if (receiptError || !receipt) return res.status(404).json({ error: 'Original property receipt was not found.' })
+
+    let accountableEmployee = null
+    if (condition === 'Serviceable') {
+      if (!receipt.issued_to) return res.status(409).json({ error: 'The original receipt has no assigned employee. Update the accountable employee before restoring this property.' })
+      const { data: employee, error: employeeError } = await supabase.from('users')
+        .select('id, full_name').eq('id', receipt.issued_to).single()
+      if (employeeError || !employee) return res.status(404).json({ error: 'The original accountable employee could not be found.' })
+      accountableEmployee = employee.full_name
+    }
+
+    const nextStatus = condition === 'Serviceable' ? 'Issued' : 'Returned'
     const { data: updated, error: updateError } = await supabase.from('items')
-      .update({ status: nextStatus, condition, accountable_employee: null })
+      .update({ status: nextStatus, condition, accountable_employee: accountableEmployee })
       .eq('id', item.id).eq('status', 'Lost').select().single()
     if (updateError || !updated) return res.status(500).json({ error: updateError?.message || 'Unable to update the recovered property.' })
 
-    await createAuditLog('Updated', item.id, JSON.stringify(item), JSON.stringify({ status: nextStatus, condition, recovery_date, remarks: String(remarks || '').trim() || null }),
-      'Recovered property ' + (item.property_number || item.id) + ' from incident report ' + report.report_number + ' on ' + recovery_date + '. Condition: ' + condition + (remarks ? '. Remarks: ' + String(remarks).trim() : ''), req.profile.id)
-    res.json({ message: 'Property recovery recorded.', status: nextStatus, condition })
+    if (condition === 'Serviceable') {
+      const { error: receiptUpdateError } = await supabase.from('property_receipts')
+        .update({ status: 'Issued' }).eq('id', receipt.id)
+      if (receiptUpdateError) return res.status(500).json({ error: receiptUpdateError.message })
+    }
+
+    await createAuditLog('Updated', item.id, JSON.stringify(item), JSON.stringify({ status: nextStatus, condition, accountable_employee: accountableEmployee, recovery_date, remarks: String(remarks || '').trim() || null }),
+      'Recovered property ' + (item.property_number || item.id) + ' from incident report ' + report.report_number + ' on ' + recovery_date + '. Condition: ' + condition + (accountableEmployee ? '. Restored accountable employee: ' + accountableEmployee : '') + (remarks ? '. Remarks: ' + String(remarks).trim() : ''), req.profile.id)
+    res.json({ message: 'Property recovery recorded.', status: nextStatus, condition, accountable_employee: accountableEmployee })
   } catch (e) { res.status(500).json({ error: e.message }) }
 })
 
