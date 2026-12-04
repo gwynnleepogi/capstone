@@ -15,7 +15,7 @@
           <button type="button" class="btn-close" aria-label="Close" @click="closeIncidentModal"></button>
         </div>
         <form @submit.prevent="submitReport"><div class="row g-3">
-          <div class="col-12"><label class="form-label">{{ isAdmin ? 'Select Property' : 'Assigned Property' }}</label><select v-model="form.item_id" class="form-select" required><option value="">Select property</option><option v-for="r in (isAdmin ? inventoryItems : myProperties)" :key="r.id" :value="isAdmin ? r.id : r.item_id">{{ isAdmin ? r.property_number : r.items?.property_number }} — {{ isAdmin ? (r.description || r.article) : r.items?.description }}</option></select></div>
+          <div class="col-12"><label class="form-label">{{ isAdmin ? 'Select Property' : 'Assigned Property' }}</label><SearchableSelect v-model="form.item_id" :options="propertyOptions" placeholder="Search property number, description, or assigned employee" required /></div>
           <div class="col-md-6"><label class="form-label">Incident Classification</label><select v-model="form.incident_type" class="form-select" required><option value="">Select</option><option>Lost</option><option>Stolen</option><option>Damaged</option><option>Destroyed</option></select></div>
           <div class="col-md-6"><label class="form-label">Date of Incident</label><input v-model="form.incident_date" type="date" class="form-control" required></div>
           <div class="col-12"><label class="form-label">Circumstances</label><textarea v-model.trim="form.circumstances" class="form-control" rows="4" required></textarea></div>
@@ -122,10 +122,29 @@
   </div>
 </template>
 <script>
+import SearchableSelect from '@/components/SearchableSelect.vue'
+
 export default {
   name: 'PropertyIncidents',
+  components: { SearchableSelect },
   data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
-  computed: { isAdmin() { return this.role === 'Administrator' } },
+  computed: {
+    isAdmin() { return this.role === 'Administrator' },
+    propertyOptions() {
+      const properties = this.isAdmin ? this.inventoryItems : this.myProperties
+      return properties.map(record => {
+        const item = this.isAdmin ? record : record.items
+        const itemId = this.isAdmin ? record.id : record.item_id
+        const assignedTo = item?.accountable_employee || 'No assigned employee'
+        const propertyNumber = item?.property_number || 'No property number'
+        const description = item?.description || item?.article || 'No description'
+        return {
+          value: String(itemId),
+          label: `${propertyNumber} — ${description} — Assigned to: ${assignedTo}`
+        }
+      }).filter(option => option.value && option.value !== 'undefined')
+    }
+  },
   mounted() { this.loadPage() },
   methods: {
     openIncidentModal() { this.message = ''; this.showIncidentModal = true },
