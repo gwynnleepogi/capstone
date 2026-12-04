@@ -178,10 +178,17 @@ export default {
 <style scoped>
 .incident-page { color: #26372b; }
 .incident-modal-backdrop { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .48); }
-.incident-modal { width: 100%; max-width: 760px; max-height: calc(100vh - 40px); overflow-y: auto; padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .22); }
+.incident-modal { width: 100%; max-width: 620px; max-height: calc(100vh - 40px); overflow-y: auto; padding: 28px; border: 1px solid rgba(32, 58, 40, .08); border-radius: 16px; background: #fff; box-shadow: 0 18px 55px rgba(0, 0, 0, .24); }
 .recovery-modal { max-width: 620px; }
-.incident-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-@media (max-width: 576px) { .incident-modal-backdrop { padding: 10px; } .incident-modal { padding: 18px; max-height: calc(100vh - 20px); } }
+.incident-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: -2px 0 24px; padding-bottom: 18px; border-bottom: 1px solid #e9eee9; }
+.incident-modal-header h2 { color: #26372b; font-weight: 650; }
+.incident-modal form .form-label { margin-bottom: 7px; color: #34463a; font-size: .9rem; font-weight: 600; }
+.incident-modal form .form-control, .incident-modal form .form-select { min-height: 42px; border-color: #dce5dd; border-radius: 8px; }
+.incident-modal form textarea.form-control { min-height: 108px; }
+.incident-modal form .form-control:focus, .incident-modal form .form-select:focus { border-color: #75a985; box-shadow: 0 0 0 .2rem rgba(25, 135, 84, .12); }
+.incident-modal form > .d-flex { padding-top: 18px; border-top: 1px solid #e9eee9; }
+.incident-modal form .btn { min-height: 40px; padding-right: 18px; padding-left: 18px; border-radius: 8px; }
+@media (max-width: 576px) { .incident-modal-backdrop { padding: 10px; } .incident-modal { padding: 20px; max-height: calc(100vh - 20px); } }
 .print-form { display: none; }
 @media print {
   @page { size: A4 portrait; margin: 7mm 12mm 10mm; }
