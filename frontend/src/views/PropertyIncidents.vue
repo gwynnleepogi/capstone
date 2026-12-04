@@ -82,7 +82,7 @@
         </div>
       </div>
       <div class="notary">
-        <div><b>SUBSCRIBED AND SWORN</b> to before me this ______ day of ________________, affiant exhibiting the above<br>government issued identification card.</div>
+        <div class="notary-sentence"><b>SUBSCRIBED AND SWORN</b> to before me this <span class="notary-day-line"></span> day of <span class="notary-month-line"></span>, affiant exhibiting the above government issued identification card.</div>
         <div class="notary-bottom">
           <div class="notary-records"><div>Doc. No. <i></i></div><div>Page No. <i></i></div><div>Book No. <i></i></div><div>Series of <i></i></div></div>
           <div class="notary-signature"><div></div>Notary Public</div>
@@ -115,7 +115,7 @@ export default {
 .incident-page { color: #26372b; }
 .print-form { display: none; }
 @media print {
-  @page { size: A4 portrait; margin: 12mm; }
+  @page { size: A4 portrait; margin: 7mm 12mm 10mm; }
   /* Hide the application interface; keep only the printable report. */
   .incident-page > :not(.print-form) { display: none !important; }
   .incident-page > .print-form { display: block !important; visibility: visible !important; }
@@ -158,6 +158,10 @@ export default {
   .date-label { margin-bottom: 14px; }
   .id-details { line-height: 20px; }
   .id-details .blank-field { min-width: 180px; }
+  .notary-sentence { line-height: 1.6; }
+  .notary-day-line, .notary-month-line { display: inline-block; height: 12px; border-bottom: 1px solid #111; vertical-align: baseline; }
+  .notary-day-line { width: 42px; }
+  .notary-month-line { width: 125px; }
   .notary-records { line-height: 19px; }
   .notary-records i { display: inline-block; width: 55px; height: 12px; border-bottom: 1px solid #111; }
   .notary { border: 1.4px solid #111; border-top: 0; min-height: 125px; padding: 8px 5px; }
