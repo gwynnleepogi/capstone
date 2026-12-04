@@ -28,7 +28,7 @@
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div class="card"><div class="card-header fw-semibold">{{ isAdmin ? 'Submitted Reports' : 'My Submitted Reports' }}</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
       <thead><tr><th>Report No.</th><th>Property No.</th><th>Incident</th><th>Date</th><th>Reported By</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @click="printReport(r)">Print</button><template v-if="isAdmin && r.report_status === 'Pending'"><button class="btn btn-sm btn-success me-1" @click="review(r, 'Approved')">Approve</button><button class="btn btn-sm btn-outline-danger" @click="review(r, 'Rejected')">Reject</button></template></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
+      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" @click="printReport(r)">Print</button><button v-if="isAdmin && r.report_status === 'Approved' && ['Lost', 'Stolen'].includes(r.incident_type) && r.item?.status === 'Lost'" class="btn btn-sm btn-outline-success me-1" @click="recoverProperty(r)">Record Recovery</button><template v-if="isAdmin && r.report_status === 'Pending'"><button class="btn btn-sm btn-success me-1" @click="review(r, 'Approved')">Approve</button><button class="btn btn-sm btn-outline-danger" @click="review(r, 'Rejected')">Reject</button></template></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
     </table></div></div>
     <section v-if="printing" class="print-form">
       <h2>REPORT OF LOST, STOLEN, DAMAGED OR DESTROYED SEMI-EXPENDABLE</h2>
@@ -104,6 +104,37 @@ export default {
     async loadReports() { try { const r = await fetch('/api/property-incidents'); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load reports.'); this.reports = d } catch(e) { this.error = e.message } },
     async submitReport() { this.saving = true; this.message = ''; try { const r = await fetch('/api/property-incidents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to submit report.'); this.message = this.isAdmin ? 'Incident report automatically approved and property status updated.' : 'Report submitted for Administrator review.'; this.form = { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' }; this.showIncidentModal = false; await this.loadPage() } catch(e) { this.message = e.message; this.messageClass = 'alert-danger' } finally { this.saving = false } },
     async review(r, decision) { const remarks = window.prompt(decision === 'Rejected' ? 'Reason for rejection:' : 'Review remarks (optional):'); if (decision === 'Rejected' && !String(remarks || '').trim()) return; if (!window.confirm(decision + ' this report?')) return; try { const response = await fetch('/api/property-incidents/' + r.id + '/review', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, review_remarks: remarks }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Review failed.'); await this.loadReports(); window.alert('Report ' + decision.toLowerCase() + '.') } catch(e) { window.alert(e.message) } },
+    async recoverProperty(r) {
+      const condition = window.prompt('Inspect the recovered property. Enter Serviceable or Unserviceable:', 'Serviceable')
+      if (!condition) return
+      const normalizedCondition = String(condition).trim()
+      if (!['Serviceable', 'Unserviceable'].includes(normalizedCondition)) {
+        window.alert('Enter exactly Serviceable or Unserviceable.')
+        return
+      }
+      const recoveryDate = window.prompt('Recovery date (YYYY-MM-DD):', new Date().toISOString().slice(0, 10))
+      if (!recoveryDate) return
+      const remarks = window.prompt('Recovery remarks (optional):', '')
+      if (remarks === null) return
+      if (!window.confirm('Record this property as recovered and inspected?')) return
+      try {
+        const response = await fetch('/api/property-incidents/' + r.id + '/recover', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recovery_date: recoveryDate, condition: normalizedCondition, remarks })
+        })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Unable to record recovery.')
+        this.message = normalizedCondition === 'Serviceable'
+          ? 'Recovery recorded. Property is now Available and can be issued again.'
+          : 'Recovery recorded. Property is marked Returned and Unserviceable.'
+        this.messageClass = 'alert-success'
+        await this.loadPage()
+      } catch (e) {
+        this.message = e.message
+        this.messageClass = 'alert-danger'
+      }
+    },
     printReport(r) { this.printing = r; this.$nextTick(() => window.print()) },
     mark(type) { return this.printing.incident_type === type ? '☒' : '☐' },
     fmtDate(v) { if (!v) return ''; const d = new Date(v + (String(v).length === 10 ? 'T00:00:00' : '')); return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString('en-PH') },
