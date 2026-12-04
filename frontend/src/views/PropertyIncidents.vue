@@ -213,10 +213,11 @@ export default {
         })
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Unable to record recovery.')
-        this.message = this.recoveryForm.condition === 'Serviceable'
-          ? 'Recovery recorded. The original accountable employee and Issued status have been restored.'
-          : 'Recovery recorded. Property is marked Returned and Unserviceable.'
-        this.messageClass = 'alert-success'
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: this.recoveryForm.condition === 'Serviceable'
+            ? 'Recovery recorded. The original accountable employee and Issued status have been restored.'
+            : 'Recovery recorded. Property is marked Returned and Unserviceable.'
+        }))
         this.showRecoveryModal = false
         this.selectedRecovery = null
         await this.loadPage()
