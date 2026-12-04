@@ -32,17 +32,19 @@
     </table></div></div>
     <section v-if="printing" class="print-form">
       <h2>REPORT OF LOST, STOLEN, DAMAGED OR DESTROYED SEMI-EXPENDABLE</h2>
+      <div class="report-meta">
+        <div><b>Entity Name:</b> NUEVA VIZCAYA STATE UNIVERSITY</div>
+        <div><b>Fund Cluster:</b> <span class="blank-field"></span></div>
+      </div>
       <div class="report-header">
         <div class="header-left">
-          <div class="entity"><b>Entity Name:</b> NUEVA VIZCAYA STATE UNIVERSITY</div>
           <div><b>Department/Office:</b> {{ printing.item?.office_name || '' }}</div>
           <div><b>Accountable Officer:</b> {{ printing.reporter?.full_name || '' }}</div>
           <div><b>Designation:</b> {{ printing.reporter?.job_title || '' }}</div>
           <div class="police-line"><b>Police Notified:</b><span>{{ printing.police_notified ? '☒ Yes' : '☐ Yes' }}</span><span>{{ printing.police_notified ? '☐ No' : '☒ No' }}</span></div>
-          <div class="police-details"><span>Police Station: {{ printing.police_station || '________________________' }}</span><span>Date: {{ fmtDate(printing.police_date) || '____________' }}</span></div>
+          <div class="police-details"><span>Police Station: <i>{{ printing.police_station || '' }}</i></span><span>Date: <i>{{ fmtDate(printing.police_date) || '' }}</i></span></div>
         </div>
         <div class="header-right">
-          <div><b>Fund Cluster:</b> {{ printing.item?.fund_cluster || '' }}</div>
           <div><b>RLSDDSP No.:</b> {{ printing.report_number }}</div>
           <div><b>RLSDDSP Date:</b> {{ fmtDate(printing.created_at) }}</div>
           <div><b>ICS No.:</b> {{ printing.ics_number || '' }}</div>
@@ -70,7 +72,7 @@
           <div class="signature-line"></div>
           <div class="signature-label">Signature over Printed Name of the Accountable Officer</div>
           <div class="date-line"></div><div class="date-label">Date</div>
-          <div class="id-details">Government Issued ID: ______________________________<br>ID No.: ___________________________________________<br>Date Issued: ______________________________________</div>
+          <div class="id-details"><div>Government Issued ID: <span class="blank-field"></span></div><div>ID No.: <span class="blank-field"></span></div><div>Date Issued: <span class="blank-field"></span></div></div>
         </div>
         <div class="supervisor-signature">
           <p>Noted by:</p>
@@ -82,7 +84,7 @@
       <div class="notary">
         <div><b>SUBSCRIBED AND SWORN</b> to before me this ______ day of ________________, affiant exhibiting the above<br>government issued identification card.</div>
         <div class="notary-bottom">
-          <div>Doc. No. ________<br>Page No. ________<br>Book No. ________<br>Series of ________</div>
+          <div class="notary-records"><div>Doc. No. <i></i></div><div>Page No. <i></i></div><div>Book No. <i></i></div><div>Series of <i></i></div></div>
           <div class="notary-signature"><div></div>Notary Public</div>
         </div>
       </div>
@@ -120,6 +122,8 @@ export default {
   .print-form, .print-form * { visibility: visible !important; }
   .print-form { position: static !important; width: 100%; margin: 0; color: #111; font: 9pt "Times New Roman", serif; }
   .print-form h2 { text-align: center; font-size: 12pt; line-height: 1.2; margin: 0 0 12px; font-weight: bold; }
+  .report-meta { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 5px 3px; font-size: 9pt; }
+  .blank-field { display: inline-block; min-width: 125px; height: 12px; border-bottom: 1px solid #111; vertical-align: bottom; }
   .report-header { display: grid; grid-template-columns: 58% 42%; border: 1.4px solid #111; }
   .header-left, .header-right { min-width: 0; }
   .header-left { border-right: 1.4px solid #111; }
@@ -130,6 +134,8 @@ export default {
   .police-line { display: flex; align-items: center; gap: 16px; }
   .police-line b { margin-right: 4px; }
   .police-details { display: flex; justify-content: space-between; border-bottom: 1px solid #222; }
+  .police-details i { display: inline-block; min-width: 95px; min-height: 14px; border-bottom: 1px solid #111; font-style: normal; padding: 0 3px; }
+  .police-details span:first-child i { min-width: 115px; }
   .report-status { border: 1.4px solid #111; border-top: 0; padding: 5px; }
   .status-heading { margin-bottom: 5px; }
   .status-options { display: grid; grid-template-columns: 1fr 1fr; padding-left: 14%; row-gap: 4px; }
@@ -140,7 +146,7 @@ export default {
   .property-table th:nth-child(2), .property-table td:nth-child(2) { width: 37%; }
   .property-table th:nth-child(3), .property-table td:nth-child(3) { width: 42%; }
   .circumstances { border: 1.4px solid #111; border-top: 0; min-height: 118px; padding: 5px; }
-  .circumstance-lines { min-height: 85px; margin: 8px 10% 0 12%; white-space: pre-wrap; border-bottom: 1px solid #777; line-height: 24px; }
+  .circumstance-lines { min-height: 85px; margin: 8px 10% 0 12%; white-space: pre-wrap; line-height: 24px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #777 23px, #777 24px); }
   .signature-area { display: grid; grid-template-columns: 58% 42%; border: 1.4px solid #111; border-top: 0; min-height: 205px; }
   .accountable-signature { border-right: 1.4px solid #111; padding: 7px 5px; }
   .supervisor-signature { padding: 7px 5px; }
@@ -151,6 +157,9 @@ export default {
   .date-line { width: 34%; border-bottom: 1px solid #111; margin: 8px auto 4px; }
   .date-label { margin-bottom: 14px; }
   .id-details { line-height: 20px; }
+  .id-details .blank-field { min-width: 180px; }
+  .notary-records { line-height: 19px; }
+  .notary-records i { display: inline-block; width: 55px; height: 12px; border-bottom: 1px solid #111; }
   .notary { border: 1.4px solid #111; border-top: 0; min-height: 125px; padding: 8px 5px; }
   .notary-bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; }
   .notary-signature { width: 42%; text-align: center; margin-right: 3%; }
