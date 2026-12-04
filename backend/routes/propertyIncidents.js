@@ -41,9 +41,9 @@ router.post('/', async (req, res) => {
       .select('id, item_id, receipt_number, receipt_type, date_issued, status, issued_to')
       .eq('item_id', item_id).order('date_issued', { ascending: false })
     if (receiptError) return res.status(500).json({ error: receiptError.message })
-    const receipt = (receipts || []).find(x => x.status === 'Issued') || (receipts || [])[0]
-    if (!receipt) return res.status(404).json({ error: 'No original receipt was found for this property.' })
-    if (!isAdmin && (receipt.status !== 'Issued' || String(receipt.issued_to) !== String(req.profile.id))) return res.status(403).json({ error: 'This property is not currently assigned to your account.' })
+    const receipt = (receipts || []).find(x => x.status === 'Issued')
+    if (!receipt) return res.status(409).json({ error: 'Only properties with an active Issued receipt can be reported. This property has no active issued receipt.' })
+    if (!isAdmin && String(receipt.issued_to) !== String(req.profile.id)) return res.status(403).json({ error: 'This property is not currently assigned to your account.' })
 
     const { data: duplicate, error: duplicateError } = await supabase.from('property_incident_reports').select('id')
       .eq('item_id', item_id).in('report_status', ['Pending', 'Approved']).maybeSingle()
