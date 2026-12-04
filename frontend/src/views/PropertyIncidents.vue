@@ -114,9 +114,11 @@ export default {
 .print-form { display: none; }
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
-  body * { visibility: hidden !important; }
+  /* Hide the application interface; keep only the printable report. */
+  .incident-page > :not(.print-form) { display: none !important; }
+  .incident-page > .print-form { display: block !important; visibility: visible !important; }
   .print-form, .print-form * { visibility: visible !important; }
-  .print-form { display: block !important; position: absolute; top: 0; left: 0; width: 100%; color: #111; font: 9pt "Times New Roman", serif; }
+  .print-form { position: static !important; width: 100%; margin: 0; color: #111; font: 9pt "Times New Roman", serif; }
   .print-form h2 { text-align: center; font-size: 12pt; line-height: 1.2; margin: 0 0 12px; font-weight: bold; }
   .report-header { display: grid; grid-template-columns: 58% 42%; border: 1.4px solid #111; }
   .header-left, .header-right { min-width: 0; }
