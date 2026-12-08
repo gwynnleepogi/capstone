@@ -189,7 +189,7 @@ export default {
         ]
         const finalCells = cells.filter(value => value !== null).concat(disposalCells)
         return '<tr>' + finalCells.map((value, index) => {
-          const yellow = index < (isPpe ? 10 : 9) ? ' class="inventory-cell"' : ''
+          const yellow = index < (isPpe ? 10 : 5) ? ' class="inventory-cell"' : ''
           return '<td' + yellow + '>' + escape(value) + '</td>'
         }).join('') + '</tr>'
       }).join('')
