@@ -183,15 +183,19 @@ router.patch('/:id/cancel', async (req, res) => {
   try {
     // Verify ownership and status first, then update through the server client.
     // Cancellation must not depend on every referenced receipt still existing.
-    const { data: request, error: lookupError } = await supabase
+    const { data: request, error: lookupError } = await userSupabase
       .from('property_transfer_requests')
       .select('id, requested_by, status, property_receipt_ids')
       .eq('id', req.params.id)
+      .eq('requested_by', req.profile.id)
       .maybeSingle()
 
     if (lookupError) return res.status(500).json({ error: lookupError.message })
-    if (!request || String(request.requested_by) !== String(req.profile.id) || request.status !== 'Pending') {
-      return res.status(409).json({ error: 'Only your pending transfer requests can be cancelled.' })
+    if (!request) {
+      return res.status(404).json({ error: 'Transfer request not found for your account.' })
+    }
+    if (request.status !== 'Pending') {
+      return res.status(409).json({ error: 'This transfer request is no longer pending.' })
     }
 
     const { data, error } = await supabase
