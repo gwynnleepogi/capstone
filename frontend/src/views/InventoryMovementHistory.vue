@@ -2092,13 +2092,13 @@ export default {
 
 .table-container th:nth-child(3),
 .table-container td:nth-child(3) {
-  width: 27%;
+  width: 25%;
   overflow-wrap: break-word;
   word-break: normal;
 }
 
 .table-container th:nth-child(4),
-.table-container td:nth-child(4) { width: 18%; }
+.table-container td:nth-child(4) { width: 16%; }
 
 .table-container th:nth-child(5),
 .table-container td:nth-child(5) {
@@ -2109,14 +2109,14 @@ export default {
 
 .table-container th:nth-child(6),
 .table-container td:nth-child(6) {
-  width: 10%;
+  width: 12%;
   white-space: nowrap !important;
   overflow-wrap: normal;
 }
 
 .table-container th:nth-child(7),
 .table-container td:nth-child(7) {
-  width: 8%;
+  width: 10%;
   white-space: nowrap !important;
   overflow-wrap: normal;
 }
