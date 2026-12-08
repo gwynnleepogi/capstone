@@ -197,7 +197,7 @@ export default {
       numbers.forEach((value, index) => { sheet.getCell(8, index + 1).value = value })
       rows.forEach(record => {
         const item = record.items || {}
-        const qty = item.quantity === null || item.quantity === undefined || item.quantity === '' ? 1 : Number(item.quantity)
+        const qty = 1
         const cost = Number(item.cost || 0)
         const disposal = record.disposal_method || ''
         const inventory = [item.acquisition_date ? new Date(item.acquisition_date + 'T00:00:00') : '', (item.article || '') + (item.description ? ' — ' + item.description : ''), item.property_number || '', qty, cost, cost * qty]
