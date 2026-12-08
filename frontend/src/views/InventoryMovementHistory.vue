@@ -16,6 +16,42 @@
         </button>
       </div>
 
+      <div class="filter-section">
+        <div class="filter-group">
+          <label for="movement-fund-cluster">Fund Cluster</label>
+          <select id="movement-fund-cluster" v-model="selectedFundCluster">
+            <option value="ALL">(ALL)</option>
+            <option v-for="cluster in fundClusters" :key="cluster" :value="cluster">
+              {{ cluster }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="movement-date-from">Date From</label>
+          <input id="movement-date-from" type="date" v-model="dateFrom">
+        </div>
+
+        <div class="filter-group">
+          <label for="movement-date-to">Date To</label>
+          <input id="movement-date-to" type="date" v-model="dateTo">
+        </div>
+
+        <div class="filter-group search-group">
+          <label for="inventory-search">Search</label>
+          <input
+            id="inventory-search"
+            type="text"
+            v-model="search"
+            placeholder="Property number, article, description, or employee"
+          >
+        </div>
+
+        <p v-if="invalidDateRange" class="date-range-error">
+          {{ dateRangeError }}
+        </p>
+      </div>
+
       <div v-if="loading" class="message">
         Loading inventory summary...
       </div>
@@ -40,7 +76,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in inventoryItems" :key="item.id">
+            <tr v-for="item in filteredInventoryItems" :key="item.id">
               <td>{{ item.property_number || 'N/A' }}</td>
               <td>{{ item.article || 'N/A' }}</td>
               <td>{{ item.description || 'N/A' }}</td>
@@ -50,7 +86,7 @@
               <td>{{ item.condition || 'N/A' }}</td>
               <td>{{ item.status || 'N/A' }}</td>
             </tr>
-            <tr v-if="inventoryItems.length === 0">
+            <tr v-if="filteredInventoryItems.length === 0">
               <td colspan="8" class="empty-message">
                 No inventory records found.
               </td>
@@ -349,6 +385,39 @@ export default {
         return a.date.localeCompare(b.date) ||
           String(a.reference || '').localeCompare(String(b.reference || ''));
       });
+    },
+
+    filteredInventoryItems() {
+      if (this.invalidDateRange) {
+        return [];
+      }
+
+      let result = this.inventoryItems.filter(item => {
+        const acquisitionDate = this.getAcquisitionDate(item);
+        return acquisitionDate >= this.dateFrom && acquisitionDate <= this.dateTo;
+      });
+
+      if (this.selectedFundCluster !== 'ALL') {
+        result = result.filter(item =>
+          String(item.fund_cluster || item.fundCluster || item.fund_cluster_code || '')
+            .trim()
+            .toUpperCase() === this.selectedFundCluster.toUpperCase()
+        );
+      }
+
+      if (this.search.trim()) {
+        const keyword = this.search.toLowerCase().trim();
+
+        result = result.filter(item =>
+          String(item.property_number || item.propertyNumber || '').toLowerCase().includes(keyword) ||
+          String(item.article || '').toLowerCase().includes(keyword) ||
+          String(item.description || item.item_name || item.name || '').toLowerCase().includes(keyword) ||
+          String(item.accountable_employee || '').toLowerCase().includes(keyword) ||
+          String(item.office_name || item.office || '').toLowerCase().includes(keyword)
+        );
+      }
+
+      return result;
     },
 
     invalidPrintDateRange() {
