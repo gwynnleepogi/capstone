@@ -203,10 +203,10 @@ export default {
         : 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE SEMI-EXPENDABLE PROPERTY'
       const win = window.open('', '_blank')
       if (!win) return
-      const inventoryHeaderHtml = inventoryHeaders.map((header, index) => '<th rowspan="2">' + escape(header) + '</th>').join('')
+      const inventoryHeaderHtml = inventoryHeaders.map(header => '<th>' + escape(header) + '</th>').join('')
       const firstRow = '<tr><th colspan="' + inventoryHeaders.length + '">INVENTORY</th><th colspan="8">INSPECTION and DISPOSAL</th></tr>'
       const secondRow = '<tr>' + inventoryHeaderHtml + '<th colspan="5">DISPOSAL</th><th rowspan="1">Appraised Value</th><th colspan="2">RECORD OF SALES</th></tr>'
-      const thirdRow = '<tr>' + inventoryHeaders.map((header, index) => '<th>' + (index + 1) + '</th>').join('') + disposalHeaders.map((header, index) => '<th>' + (index + inventoryHeaders.length + 1) + '</th>').join('') + '</tr>'
+      const columnNumbers = isPpe ? Array.from({ length: 18 }, (_, index) => index + 1) : [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]\n      const thirdRow = '<tr>' + columnNumbers.map(number => '<th>' + number + '</th>').join('') + '</tr>'
       const blankRows = rows.length ? '' : '<tr>' + Array.from({ length: colCount }, () => '<td class="inventory-cell">&nbsp;</td>').join('') + '</tr>'
       const printedRows = body || blankRows
       const dateText = new Date().toLocaleDateString('en-PH')
