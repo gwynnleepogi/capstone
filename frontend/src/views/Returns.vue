@@ -24,6 +24,8 @@
       </div>
     </div>
 
+    <PropertyInspectionPanel />
+
     <!-- Return Requests Modal -->
     <div
       class="modal fade"
@@ -766,12 +768,14 @@
 import { Modal } from 'bootstrap'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import ReturnRequestsPanel from '@/components/ReturnRequestsPanel.vue'
+import PropertyInspectionPanel from '@/components/PropertyInspectionPanel.vue'
 
 export default {
   name: 'Returns',
 
   components: {
     ReturnRequestsPanel,
+    PropertyInspectionPanel,
     SearchableSelect
   },
 
