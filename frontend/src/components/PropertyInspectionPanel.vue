@@ -7,13 +7,15 @@
     <div class="card-body">
       <div class="row g-2 align-items-end mb-3">
         <div class="col-md-8">
-          <label class="form-label">Add Existing Unserviceable Properties</label>\n          <div class="form-text mb-1">Select multiple returned unserviceable properties. Hold Ctrl (Windows) while clicking to select more than one.</div>
-          <select v-model="selectedItemIds" class="form-select" multiple size="7" aria-label="Select multiple returned unserviceable properties">
-            
-            <option v-for="item in availableItems" :key="item.id" :value="String(item.id)">
-              {{ item.property_number || 'No property number' }} — {{ item.description || item.article || 'Property' }}
-            </option>
-          </select>
+          <label class="form-label">Add Existing Unserviceable Properties</label>
+          <div class="form-text mb-2">Check the properties you want to add to the inspection list.</div>
+          <div class="inspection-property-checklist border rounded p-2">
+            <label v-for="item in availableItems" :key="item.id" class="inspection-property-option d-flex align-items-start gap-2 p-2 mb-1 rounded">
+              <input v-model="selectedItemIds" class="form-check-input mt-1" type="checkbox" :value="String(item.id)">
+              <span>{{ item.property_number || 'No property number' }} — {{ item.description || item.article || 'Property' }}</span>
+            </label>
+            <div v-if="!availableItems.length" class="text-muted small p-2">No returned unserviceable properties available.</div>
+          </div>
         </div>
         <div class="col-md-4">
           <button class="btn btn-success w-100" type="button"  :disabled="!selectedItemIds.length || saving" @click="addProperties">
@@ -233,6 +235,25 @@ export default {
 </script>
 
 <style scoped>
+.inspection-property-checklist {
+  max-height: 230px;
+  overflow-y: auto;
+  background: #fff;
+}
+
+.inspection-property-option {
+  cursor: pointer;
+  user-select: none;
+}
+
+.inspection-property-option:hover {
+  background: #f5f7fa;
+}
+
+.inspection-property-option .form-check-input {
+  flex: 0 0 auto;
+}
+
 .inspection-table {
   width: 100%;
   min-width: 1100px;
