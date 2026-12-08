@@ -104,7 +104,7 @@
 
         <router-link
   v-if="canAccess(['Administrator'])"
-  to="/inventory-movement"
+  to="/inventory-summary"
   class="nav-link"
   @click="menuOpen = false"
 >
