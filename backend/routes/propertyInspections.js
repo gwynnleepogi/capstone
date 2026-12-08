@@ -4,7 +4,6 @@ const supabase = require('../supabase')
 const createAuditLog = require('../middleware/auditLog')
 
 const METHODS = ['Sale', 'Transfer to Another Agency', 'Destruction', 'Others']
-const STATUSES = ['For Inspection', 'For Disposal', 'Disposed']
 
 function classification(item) {
   return Number(item.cost || 0) >= 50000 ? 'PPE' : 'Semi-Expendable'
@@ -42,7 +41,8 @@ router.get('/', async (req, res) => {
 
     const { data, error } = await supabase.from('property_inspections').select('*').order('created_at', { ascending: false })
     if (error) return res.status(500).json({ error: error.message })
-    res.json(await attachDetails(data || []))
+    const normalized = (data || []).map(row => ({ ...row, status: row.disposal_method ? 'Disposed' : 'For Inspection' }))
+    res.json(await attachDetails(normalized))
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
@@ -104,11 +104,11 @@ router.post('/', async (req, res) => {
 
 router.put('/:id', async (req, res) => {
   try {
-    const { disposal_method, other_details, inspection_date, disposal_date, status, remarks } = req.body
-    if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid inspection status.' })
-    if (status !== 'For Inspection' && !METHODS.includes(disposal_method)) return res.status(400).json({ error: 'Select a disposal method.' })
+    const { disposal_method, other_details, inspection_date, disposal_date, remarks } = req.body
+    const status = disposal_method ? 'Disposed' : 'For Inspection'
+    if (disposal_method && !METHODS.includes(disposal_method)) return res.status(400).json({ error: 'Select a valid disposal method.' })
     if (disposal_method === 'Others' && !String(other_details || '').trim()) return res.status(400).json({ error: 'Specify the other disposal method.' })
-    if (status === 'Disposed' && !disposal_date) return res.status(400).json({ error: 'Enter the disposal date.' })
+    if (disposal_method && !disposal_date) return res.status(400).json({ error: 'Enter the disposal date.' })
 
     const { data: oldRow, error: oldError } = await supabase.from('property_inspections').select('*').eq('id', req.params.id).single()
     if (oldError || !oldRow) return res.status(404).json({ error: 'Inspection record not found.' })
