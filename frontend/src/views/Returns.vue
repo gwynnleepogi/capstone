@@ -10,6 +10,15 @@
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <button
           type="button"
+          class="btn btn-outline-primary d-flex align-items-center gap-2"
+          @click="openPropertyInspectionModal"
+        >
+          <i class="bi bi-clipboard-check me-1"></i>
+          Property Inspection and Disposal
+        </button>
+
+        <button
+          type="button"
           class="btn btn-outline-success d-flex align-items-center gap-2"
           @click="openReturnRequestsModal"
         >
@@ -24,7 +33,29 @@
       </div>
     </div>
 
-    <PropertyInspectionPanel />
+    <!-- Property Inspection and Disposal Modal -->
+    <div
+      class="modal fade"
+      id="propertyInspectionModal"
+      tabindex="-1"
+      aria-labelledby="propertyInspectionModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable property-inspection-modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h5 id="propertyInspectionModalLabel" class="modal-title">Property Inspection and Disposal</h5>
+              <p class="text-muted small mb-0">Inspect returned unserviceable properties and record the approved disposal method.</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <PropertyInspectionPanel />
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Return Requests Modal -->
     <div
@@ -1041,6 +1072,11 @@ export default {
   },
 
   methods: {
+    openPropertyInspectionModal() {
+      const modalElement = document.getElementById('propertyInspectionModal')
+      if (modalElement) Modal.getOrCreateInstance(modalElement).show()
+    },
+
     // Automatically fill Returned By and Office from the selected receipt
     populateReturnRecipient() {
       const receipt = this.selectedReceipt
@@ -1577,6 +1613,37 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
   margin-left: 0 !important;
 }
 
+.property-inspection-modal-dialog {
+  width: calc(100vw - 3rem);
+  max-width: 1500px;
+  margin: 1.5rem auto;
+}
+
+.property-inspection-modal-dialog .modal-content {
+  max-height: calc(100vh - 3rem);
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.property-inspection-modal-dialog .modal-body {
+  overflow: auto;
+}
+
+.property-inspection-modal-dialog .modal-body > :deep(section.card) {
+  margin-bottom: 0 !important;
+}
+
+@media (max-width: 575.98px) {
+  .property-inspection-modal-dialog {
+    width: calc(100vw - 1rem);
+    margin: .5rem auto;
+  }
+
+  .property-inspection-modal-dialog .modal-content {
+    max-height: calc(100vh - 1rem);
+  }
+}
 </style>
 </head>
 <body>
