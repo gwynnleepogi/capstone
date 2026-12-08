@@ -1,90 +1,23 @@
 <template>
   <div class="inventory-page">
     <div class="modal-container">
-      <div class="modal-header">
+      <div class="modal-header d-flex justify-content-between align-items-center">
         <div>
-          <h2>Inventory Movement History</h2>
-          <p>Track property acquisitions, issuances and returns.</p>
+          <h2>Inventory Summary</h2>
+          <p>Current property records and printable acquisition and issuance reports.</p>
         </div>
-      </div>
-
-      <div class="filter-section">
-        <div class="filter-group">
-          <label for="movement-fund-cluster">Fund Cluster</label>
-          <select id="movement-fund-cluster" v-model="selectedFundCluster">
-            <option value="ALL">(ALL)</option>
-            <option v-for="cluster in fundClusters" :key="cluster" :value="cluster">
-              {{ cluster }}
-            </option>
-          </select>
-        </div>
-
-        <div class="filter-group">
-          <label for="movement-date-from">Date From</label>
-          <input id="movement-date-from" type="date" v-model="dateFrom">
-        </div>
-
-        <div class="filter-group">
-          <label for="movement-date-to">Date To</label>
-          <input id="movement-date-to" type="date" v-model="dateTo">
-        </div>
-
-        <p v-if="invalidDateRange" class="date-range-error">
-          {{ dateRangeError }}
-        </p>
-
-        <div class="filter-group">
-          <label>Movement Type</label>
-          <select v-model="movementType">
-            <option value="all">All Movements</option>
-            <option value="Acquisition">Acquisition</option>
-            <option value="Issuance">Issuance</option>
-            <option value="Return">Return</option>
-          </select>
-        </div>
-
-        <div class="filter-group search-group">
-          <label>Search</label>
-          <input
-            type="text"
-            v-model="search"
-            placeholder="Property number or description"
-          >
-        </div>
-      </div>
-
-      <div v-if="!invalidDateRange" class="summary-section">
-        <div class="summary-card">
-          <span>Total Movements</span>
-          <strong>{{ filteredMovements.length }}</strong>
-        </div>
-        <div class="summary-card">
-          <span>Acquisitions</span>
-          <strong class="acq-count">{{ totalAcquired }}</strong>
-        </div>
-        <div class="summary-card">
-          <span>Issuances</span>
-          <strong class="out-count">{{ totalIssued }}</strong>
-        </div>
-        <div class="summary-card">
-          <span>Returns</span>
-          <strong class="in-count">{{ totalReturned }}</strong>
-        </div>
-      </div>
-
-      <div class="report-action-section">
         <button
           class="print-button"
           :disabled="loading || Boolean(errorMessage)"
           @click="openPrintModal"
         >
           <i class="bi bi-printer"></i>
-          Export Excel
+          Print Reports
         </button>
       </div>
 
       <div v-if="loading" class="message">
-        Loading inventory movement records...
+        Loading inventory summary...
       </div>
 
       <div v-else-if="errorMessage" class="message error-message">
@@ -96,41 +29,34 @@
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th>Date</th>
               <th>Property No.</th>
+              <th>Article</th>
               <th>Description</th>
-              <th style="width: 160px; min-width: 160px; white-space: nowrap;">Movement</th>
-              <th style="width: 120px; min-width: 120px; white-space: nowrap;">Quantity</th>
-              <th>Recipient / Source</th>
+              <th>Accountable Employee</th>
+              <th>Office</th>
+              <th>Cost</th>
+              <th>Condition</th>
+              <th>Status</th>
             </tr>
           </thead>
-
           <tbody>
-            <tr v-for="item in filteredMovements" :key="item.id">
-              <td>{{ formatDate(item.date) }}</td>
-              <td>{{ item.propertyNumber || 'N/A' }}</td>
+            <tr v-for="item in inventoryItems" :key="item.id">
+              <td>{{ item.property_number || 'N/A' }}</td>
+              <td>{{ item.article || 'N/A' }}</td>
               <td>{{ item.description || 'N/A' }}</td>
-              <td class="movement-cell" style="width: 160px; min-width: 160px; white-space: nowrap;">
-                <span class="movement-badge" :class="badgeClass(item)" style="white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;">
-                  {{ item.category === 'Return' ? 'Unserviceable' : item.category }}
-                </span>
-              </td>
-              <td class="quantity-cell" style="width: 120px; min-width: 120px; white-space: nowrap;">{{ item.quantity }}</td>
-              <td>{{ item.person || 'N/A' }}</td>
+              <td>{{ item.accountable_employee || 'N/A' }}</td>
+              <td>{{ item.office_name || 'N/A' }}</td>
+              <td>{{ formatMoney(item.cost) }}</td>
+              <td>{{ item.condition || 'N/A' }}</td>
+              <td>{{ item.status || 'N/A' }}</td>
             </tr>
-
-            <tr v-if="filteredMovements.length === 0">
-              <td colspan="6" class="empty-message">
-                No inventory movements found for the selected filters.
+            <tr v-if="inventoryItems.length === 0">
+              <td colspan="8" class="empty-message">
+                No inventory records found.
               </td>
             </tr>
           </tbody>
         </table>
-      </div>
-
-      <div class="modal-footer">
-        <span>{{ filteredMovements.length }} record(s)</span>
-
       </div>
     </div>
 
@@ -311,6 +237,10 @@ export default {
   data() {
     return {
       movements: [],
+      inventoryItems: [],
+      acquisitionMovements: [],
+      rawReceipts: [],
+      rawReturns: [],
       loading: false,
       errorMessage: '',
       dateFrom: '',
@@ -440,26 +370,29 @@ export default {
         return [];
       }
 
-      const category = this.reportToPrint === 'issuance'
-        ? 'Issuance'
-        : 'Acquisition';
+      let rows = [];
 
-      return this.movements
-        .filter(item =>
-          item.category === category &&
+      if (this.reportToPrint === 'issuance') {
+        rows = this.getIssuanceRowsAsOf(this.printDateTo)
+          .filter(item => item.date >= this.printDateFrom);
+      } else {
+        rows = this.acquisitionMovements.filter(item =>
           item.date >= this.printDateFrom &&
-          item.date <= this.printDateTo &&
-          (
-            this.printFundCluster === 'ALL' ||
-            String(item.fundCluster || '').trim().toUpperCase() ===
-              this.printFundCluster.toUpperCase()
-          )
-        )
-        .slice()
-        .sort((a, b) =>
-          a.date.localeCompare(b.date) ||
-          String(a.reference || '').localeCompare(String(b.reference || ''))
+          item.date <= this.printDateTo
         );
+      }
+
+      if (this.printFundCluster !== 'ALL') {
+        rows = rows.filter(item =>
+          String(item.fundCluster || '').trim().toUpperCase() ===
+          this.printFundCluster.toUpperCase()
+        );
+      }
+
+      return rows.slice().sort((a, b) =>
+        a.date.localeCompare(b.date) ||
+        String(a.reference || '').localeCompare(String(b.reference || ''))
+      );
     },
 
     totalAcquired() {
@@ -533,12 +466,21 @@ export default {
         return 0;
       }
 
-      const category = reportType === 'issuance'
-        ? 'Issuance'
-        : 'Acquisition';
+      if (reportType === 'issuance') {
+        let rows = this.getIssuanceRowsAsOf(this.printDateTo)
+          .filter(item => item.date >= this.printDateFrom);
 
-      return this.movements.filter(item =>
-        item.category === category &&
+        if (this.printFundCluster !== 'ALL') {
+          rows = rows.filter(item =>
+            String(item.fundCluster || '').trim().toUpperCase() ===
+            this.printFundCluster.toUpperCase()
+          );
+        }
+
+        return rows.length;
+      }
+
+      return this.acquisitionMovements.filter(item =>
         item.date >= this.printDateFrom &&
         item.date <= this.printDateTo &&
         (
@@ -584,6 +526,138 @@ export default {
 
       this.showCertificationModal = false;
       this.exportAcquisitionExcel();
+    },
+
+    getIssuanceRowsAsOf(cutoffDate) {
+      if (!cutoffDate) return [];
+
+      const latestReceiptByItem = new Map();
+
+      (this.rawReceipts || []).forEach(receipt => {
+        if (!receipt.item_id) return;
+
+        const receiptDate = this.getIssuanceDate(receipt);
+        if (!receiptDate || receiptDate > cutoffDate) return;
+
+        const itemId = String(receipt.item_id);
+        const existing = latestReceiptByItem.get(itemId);
+        const existingDate = existing ? this.getIssuanceDate(existing) : '';
+
+        if (
+          !existing ||
+          receiptDate > existingDate ||
+          (
+            receiptDate === existingDate &&
+            String(receipt.created_at || receipt.id || '') >
+              String(existing.created_at || existing.id || '')
+          )
+        ) {
+          latestReceiptByItem.set(itemId, receipt);
+        }
+      });
+
+      const returnedReceiptIds = new Set();
+      const returnedItemIds = new Set();
+
+      (this.rawReturns || []).forEach(record => {
+        const returnDate = this.getReturnDate(record);
+        if (!returnDate || returnDate > cutoffDate) return;
+
+        if (record.property_receipt_id) {
+          returnedReceiptIds.add(String(record.property_receipt_id));
+        } else if (record.item_id) {
+          returnedItemIds.add(String(record.item_id));
+        }
+      });
+
+      const rows = [];
+
+      latestReceiptByItem.forEach((receipt, itemId) => {
+        if (
+          returnedReceiptIds.has(String(receipt.id)) ||
+          returnedItemIds.has(itemId)
+        ) {
+          return;
+        }
+
+        const item = this.getRelatedRecord(receipt.items);
+        const receiptUser = this.getRelatedRecord(receipt.users);
+        const receiptOffice = this.getRelatedRecord(receipt.offices);
+        const recipientOffice = this.getRelatedRecord(receiptUser.offices);
+
+        rows.push({
+          id: 'receipt-' + (receipt.id || receipt.receipt_id),
+          date: this.getIssuanceDate(receipt),
+          propertyNumber:
+            item.property_number ||
+            receipt.property_number ||
+            receipt.propertyNumber ||
+            '',
+          description:
+            item.description ||
+            receipt.description ||
+            receipt.item_name ||
+            '',
+          category: 'Issuance',
+          quantity: 1,
+          reference:
+            receipt.receipt_number ||
+            receipt.reference_number ||
+            receipt.reference ||
+            '',
+          person:
+            receiptUser.full_name ||
+            item.accountable_employee ||
+            receipt.issued_to_name ||
+            receipt.recipient_name ||
+            receipt.recipient ||
+            receipt.received_by ||
+            '',
+          name:
+            receiptUser.full_name ||
+            item.accountable_employee ||
+            receipt.issued_to_name ||
+            receipt.recipient_name ||
+            receipt.recipient ||
+            receipt.received_by ||
+            '',
+          destination:
+            receipt.destination ||
+            receipt.destination_office ||
+            receipt.issued_to_office ||
+            receipt.office_name ||
+            receipt.office ||
+            receiptOffice.office_name ||
+            receiptUser.office_name ||
+            receiptUser.office ||
+            recipientOffice.office_name ||
+            receiptUser.department ||
+            item.office_name ||
+            '',
+          rcCode: item.responsibility_center || '',
+          unit: this.cleanUnit(item.unit || item.unit_of_measure),
+          unitCost: Number(item.cost ?? item.unit_cost ?? 0),
+          specs: [item.model_number, item.serial_number]
+            .filter(Boolean)
+            .join(' / '),
+          article: item.article || '',
+          itemNo:
+            item.item_no ||
+            item.item_number ||
+            item.stock_no ||
+            '',
+          drNumber: item.dr_ci_si_number || '',
+          poNumber: item.po_number || '',
+          supplier: item.supplier || '',
+          remarks: item.remarks || '',
+          fundCluster:
+            item.fund_cluster ||
+            receipt.fund_cluster ||
+            ''
+        });
+      });
+
+      return rows;
     },
 
     getRelatedRecord(value) {
@@ -1618,24 +1692,10 @@ export default {
         // ACQUISITIONS:
         // Use the actual acquisition_date.
         // Do not substitute created_at for the acquisition date.
-        const transferredItemIds = new Set(
-          receipts
-            .filter(receipt => String(receipt.transaction_type || '').toLowerCase() === 'transfer')
-            .map(receipt => String(receipt.item_id))
-        );
-
-        const currentTransferReceipts = receipts.filter(receipt =>
-          String(receipt.transaction_type || '').toLowerCase() === 'transfer' &&
-          String(receipt.status || '').toLowerCase() === 'issued'
-        );
-
-        // Keep original acquisition records in the database, but show a fresh
-        // acquisition entry in this report for the current transfer assignment.
+        // Acquisition is always tied to the original property acquisition date.
+        // A transfer must never create another acquisition row.
         const itemMovements = items
-          .filter(item =>
-            this.getAcquisitionDate(item) &&
-            !transferredItemIds.has(String(item.id || item.item_id))
-          )
+          .filter(item => this.getAcquisitionDate(item))
           .map(item => ({
             id: 'item-' + (item.id || item.item_id),
             date: this.getAcquisitionDate(item),
@@ -1684,139 +1744,21 @@ export default {
               ''
           }));
 
-        const transferAcquisitionMovements = currentTransferReceipts.map(receipt => {
-          const item = this.getRelatedRecord(receipt.items);
-          return {
-            id: 'transfer-acquisition-' + (receipt.id || receipt.receipt_id),
-            date: this.getIssuanceDate(receipt),
-            propertyNumber: item.property_number || receipt.property_number || '',
-            description: item.description || receipt.description || '',
-            category: 'Acquisition',
-            quantity: 1,
-            reference: receipt.receipt_number || '',
-            person: item.supplier || '',
-            rcCode: item.responsibility_center || '',
-            unit: this.cleanUnit(item.unit || item.unit_of_measure),
-            unitCost: Number(item.cost ?? item.unit_cost ?? 0),
-            specs: [item.model_number, item.serial_number].filter(Boolean).join(' / '),
-            article: item.article || '',
-            itemNo: item.item_no || item.item_number || item.stock_no || '',
-            drNumber: item.dr_ci_si_number || '',
-            poNumber: item.po_number || '',
-            supplier: item.supplier || '',
-            remarks: receipt.remarks || item.remarks || '',
-            fundCluster: item.fund_cluster || receipt.fund_cluster || ''
-          };
-        });
-
         // ISSUANCES:
         // Use date_issued from the receipt.
         // Item and requester details come from the receipt relationships.
         // Only the latest active receipt for each individual item belongs
         // in the issued report. Older receipt records remain in the database
         // for history, but must not create repeated rows for the same property.
-        const latestIssuedReceiptByItem = new Map();
-
-        receipts
-          .filter(receipt =>
-            receipt.item_id &&
-            this.getIssuanceDate(receipt) &&
-            String(receipt.status || '').toLowerCase() === 'issued'
-          )
-          .forEach(receipt => {
-            const itemId = String(receipt.item_id);
-            const existing = latestIssuedReceiptByItem.get(itemId);
-            const receiptDate = String(
-              receipt.date_issued || receipt.created_at || ''
-            );
-            const existingDate = existing
-              ? String(existing.date_issued || existing.created_at || '')
-              : '';
-
-            if (!existing || receiptDate > existingDate) {
-              latestIssuedReceiptByItem.set(itemId, receipt);
-            }
-          });
-
-        const receiptMovements = Array.from(latestIssuedReceiptByItem.values())
-          .map(receipt => {
-            const item = this.getRelatedRecord(receipt.items);
-            const receiptUser = this.getRelatedRecord(receipt.users);
-            const receiptOffice = this.getRelatedRecord(receipt.offices);
-            const recipientOffice = this.getRelatedRecord(receiptUser.offices);
-
-            return {
-              id: 'receipt-' + (receipt.id || receipt.receipt_id),
-              date: this.getIssuanceDate(receipt),
-              propertyNumber:
-                item.property_number ||
-                receipt.property_number ||
-                receipt.propertyNumber ||
-                '',
-              description:
-                item.description ||
-                receipt.description ||
-                receipt.item_name ||
-                '',
-              category: 'Issuance',
-              // Each receipt represents one individually tracked property.
-              quantity: 1,
-              reference:
-                receipt.receipt_number ||
-                receipt.reference_number ||
-                receipt.reference ||
-                '',
-              person:
-                receiptUser.full_name ||
-                item.accountable_employee ||
-                receipt.issued_to_name ||
-                receipt.recipient_name ||
-                receipt.recipient ||
-                receipt.received_by ||
-                '',
-              name:
-                receiptUser.full_name ||
-                item.accountable_employee ||
-                receipt.issued_to_name ||
-                receipt.recipient_name ||
-                receipt.recipient ||
-                receipt.received_by ||
-                '',
-              destination:
-                receipt.destination ||
-                receipt.destination_office ||
-                receipt.issued_to_office ||
-                receipt.office_name ||
-                receipt.office ||
-                receiptOffice.office_name ||
-                receiptUser.office_name ||
-                receiptUser.office ||
-                recipientOffice.office_name ||
-                receiptUser.department ||
-                item.office_name ||
-                '',
-              rcCode: item.responsibility_center || '',
-              unit: this.cleanUnit(item.unit || item.unit_of_measure),
-              unitCost: Number(item.cost ?? item.unit_cost ?? 0),
-              specs: [item.model_number, item.serial_number]
-                .filter(Boolean)
-                .join(' / '),
-              article: item.article || '',
-              itemNo:
-                item.item_no ||
-                item.item_number ||
-                item.stock_no ||
-                '',
-              drNumber: item.dr_ci_si_number || '',
-              poNumber: item.po_number || '',
-              supplier: item.supplier || '',
-              remarks: item.remarks || '',
-              fundCluster:
-                item.fund_cluster ||
-                receipt.fund_cluster ||
-                ''
-            };
-          });
+        this.rawReceipts = receipts;
+        this.rawReturns = returns;
+        this.inventoryItems = items.slice().sort((a, b) =>
+          String(a.property_number || '').localeCompare(String(b.property_number || ''), undefined, {
+            numeric: true,
+            sensitivity: 'base'
+          })
+        );
+        this.acquisitionMovements = itemMovements;
 
         // RETURNS:
         // Keep return dates and records separate from acquisitions/issuances.
@@ -1870,8 +1812,7 @@ export default {
 
         this.movements = [
           ...itemMovements,
-          ...transferAcquisitionMovements,
-          ...receiptMovements,
+          ...this.getIssuanceRowsAsOf(this.toDateString(new Date())),
           ...returnMovements
         ];
       } catch (error) {
