@@ -149,7 +149,6 @@
 </template>
 
 <script>
-import ExcelJS from 'exceljs'
 
 export default {
   name: 'PropertyInspectionPanel',
@@ -228,6 +227,7 @@ export default {
       } finally { this.saving = false }
     },
     async downloadExcel(group) {
+      const { default: ExcelJS } = await import('exceljs')
       const isPpe = group === 'PPE'
       const rows = []
       const seenItemIds = new Set()
