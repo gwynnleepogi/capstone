@@ -111,6 +111,13 @@ router.put('/:id', async (req, res) => {
     const { data, error } = await supabase.from('property_inspections').update(updates).eq('id', req.params.id).select().single()
     if (error) return res.status(500).json({ error: error.message })
 
+    if (status === 'Disposed') {
+      const { error: itemUpdateError } = await supabase.from('items')
+        .update({ status: 'Disposed', condition: 'Unserviceable', accountable_employee: null })
+        .eq('id', oldRow.item_id)
+      if (itemUpdateError) return res.status(500).json({ error: 'Inspection saved, but inventory status could not be updated: ' + itemUpdateError.message })
+    }
+
     await createAuditLog('Updated', oldRow.item_id, JSON.stringify(oldRow), JSON.stringify(data), 'Updated property inspection and disposal decision', req.profile?.id)
     res.json(data)
   } catch (error) {
