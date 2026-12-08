@@ -2066,6 +2066,34 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
 </script>
 
 <style scoped>
+.property-inspection-modal-dialog {
+  width: 90vw !important;
+  max-width: 90vw !important;
+  margin: 1.5rem auto !important;
+}
+
+.property-inspection-modal-dialog .modal-content {
+  width: 100%;
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+}
+
+.property-inspection-modal-dialog .modal-body {
+  overflow: auto;
+}
+
+@media (max-width: 575.98px) {
+  .property-inspection-modal-dialog {
+    width: calc(100vw - 1rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    margin: .5rem auto !important;
+  }
+
+  .property-inspection-modal-dialog .modal-content {
+    max-height: calc(100vh - 1rem);
+  }
+}
+
 .return-form-dialog {
   width: min(1200px, calc(100vw - 2rem));
   max-width: none;
