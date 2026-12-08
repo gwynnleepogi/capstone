@@ -7,52 +7,49 @@
       </div>
     </div>
 
-    <div class="inspection-control-grid">
-      <div class="inspection-summary-card">
-        <h6 class="mb-3">Summary</h6>
-        <div class="inspection-summary-total">
-          <strong>{{ records.length }}</strong>
-          <span>Total Properties</span>
+    <div class="row g-3">
+      <div class="col-xl-3 col-md-4">
+        <div class="card h-100">
+          <div class="card-header bg-white"><strong>Summary</strong></div>
+          <div class="card-body">
+            <div class="mb-3"><div class="h3 mb-0">{{ records.length }}</div><div class="small text-muted">Total Properties</div></div>
+            <div class="d-flex justify-content-between border-top pt-2 mb-2"><span class="small text-muted">For Inspection</span><strong>{{ records.filter(record => record.status === 'For Inspection').length }}</strong></div>
+            <div class="d-flex justify-content-between mb-2"><span class="small text-muted">For Disposal</span><strong>{{ records.filter(record => record.status === 'For Disposal').length }}</strong></div>
+            <div class="d-flex justify-content-between"><span class="small text-muted">Disposed</span><strong>{{ records.filter(record => record.status === 'Disposed').length }}</strong></div>
+          </div>
         </div>
-        <div class="inspection-summary-statuses">
-          <div><span>For Inspection</span><strong>{{ records.filter(record => record.status === 'For Inspection').length }}</strong></div>
-          <div><span>For Disposal</span><strong>{{ records.filter(record => record.status === 'For Disposal').length }}</strong></div>
-          <div><span>Disposed</span><strong>{{ records.filter(record => record.status === 'Disposed').length }}</strong></div>
+      </div>
+      <div class="col-xl-6 col-md-8">
+        <div class="card h-100">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><strong>Add Existing Unserviceable Properties</strong><div class="small text-muted">Select one or more properties to include in the inspection list.</div></div>
+            <span class="badge bg-secondary">{{ selectedItemIds.length }} selected</span>
+          </div>
+          <div class="card-body">
+            <div class="inspection-property-checklist">
+              <label v-for="item in availableItems" :key="item.id" class="inspection-property-option">
+                <input v-model="selectedItemIds" class="form-check-input" type="checkbox" :value="String(item.id)">
+                <span class="inspection-property-option-text"><strong>{{ item.property_number || 'No property number' }}</strong><span>{{ item.description || item.article || 'Property' }}</span></span>
+              </label>
+              <div v-if="!availableItems.length" class="text-muted text-center small py-4">No returned unserviceable properties available.</div>
+            </div>
+          </div>
+          <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="small text-muted">Only existing unserviceable inventory records can be added.</span>
+            <button class="btn btn-success btn-sm" type="button" :disabled="!selectedItemIds.length || saving" @click="addProperties">{{ saving ? 'Adding...' : 'Add Selected Properties' }}</button>
+          </div>
         </div>
       </div>
-
-      <div class="inspection-add-section">
-      <div class="inspection-section-heading">
-        <div>
-          <h6 class="mb-1">Add Existing Properties</h6>
-          <p class="text-muted small mb-0">Select unserviceable properties to add.</p>
-        </div>
-        <span class="small text-muted">{{ selectedItemIds.length }} selected</span>
-      </div>
-      <div class="inspection-property-checklist">
-        <label v-for="item in availableItems" :key="item.id" class="inspection-property-option">
-          <input v-model="selectedItemIds" class="form-check-input" type="checkbox" :value="String(item.id)">
-          <span class="inspection-property-option-text">
-            <strong>{{ item.property_number || 'No property number' }}</strong>
-            <span>{{ item.description || item.article || 'Property' }}</span>
-          </span>
-        </label>
-        <div v-if="!availableItems.length" class="inspection-empty-options">No returned unserviceable properties available.</div>
-      </div>
-      <div class="inspection-add-footer">
-        <span class="small text-muted">Only existing unserviceable inventory records can be added.</span>
-        <button class="btn btn-success" type="button" :disabled="!selectedItemIds.length || saving" @click="addProperties">
-          {{ saving ? 'Adding...' : 'Add Selected Properties' }}
-        </button>
-      </div>
-      </div>
-
-      <div class="inspection-export-card">
-        <h6 class="mb-2">Export Reports</h6>
-        <p class="text-muted small mb-3">Download the consolidated inspection and disposal reports.</p>
-        <div class="inspection-export-actions">
-          <button class="btn btn-outline-primary" type="button" @click="downloadExcel('PPE')">Download PPE Excel</button>
-          <button class="btn btn-outline-primary" type="button" @click="downloadExcel('Semi-Expendable')">Download Semi-Expendable Excel</button>
+      <div class="col-xl-3 col-12">
+        <div class="card h-100">
+          <div class="card-header bg-white"><strong>Export Reports</strong></div>
+          <div class="card-body">
+            <p class="small text-muted">Download the consolidated inspection and disposal reports.</p>
+            <div class="d-grid gap-2">
+              <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('PPE')">Download PPE Excel</button>
+              <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('Semi-Expendable')">Download Semi-Expendable Excel</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -309,77 +306,6 @@ export default {
   border-bottom: 1px solid #e9ecef;
 }
 
-.inspection-control-grid {
-  display: grid;
-  grid-template-columns: minmax(190px, .8fr) minmax(340px, 1.5fr) minmax(220px, .9fr);
-  gap: 1rem;
-  align-items: stretch;
-}
-
-.inspection-summary-card,
-.inspection-export-card,
-.inspection-add-section {
-  min-width: 0;
-  padding: 1rem;
-  border: 1px solid #dee2e6;
-  border-radius: .65rem;
-  background: #fff;
-}
-
-.inspection-summary-card h6,
-.inspection-export-card h6 {
-  font-weight: 600;
-}
-
-.inspection-summary-total {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: .85rem;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.inspection-summary-total strong {
-  font-size: 2rem;
-  line-height: 1.15;
-}
-
-.inspection-summary-total span,
-.inspection-summary-statuses span {
-  color: #6c757d;
-  font-size: .82rem;
-}
-
-.inspection-summary-statuses {
-  display: grid;
-  gap: .55rem;
-  padding-top: .85rem;
-}
-
-.inspection-summary-statuses div {
-  display: flex;
-  justify-content: space-between;
-  gap: .5rem;
-}
-
-.inspection-summary-statuses strong {
-  font-variant-numeric: tabular-nums;
-}
-
-.inspection-export-actions {
-  display: flex;
-  flex-direction: column;
-  gap: .6rem;
-}
-
-.inspection-export-actions .btn {
-  width: 100%;
-  white-space: normal;
-}
-
-.inspection-add-section {
-  background: #f8f9fa;
-}
-
 .inspection-section-heading {
   margin-bottom: .85rem;
 }
@@ -504,18 +430,6 @@ export default {
 .modal-backdrop-custom{position:fixed;inset:0;z-index:1060;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
 .inspection-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 1rem 3rem rgba(0,0,0,.2)}
 
-@media (max-width: 1050px) {
-  .inspection-control-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  }
-  .inspection-export-card {
-    grid-column: 1 / -1;
-  }
-  .inspection-export-actions {
-    flex-direction: row;
-  }
-}
-
 @media (max-width: 600px) {
   .inspection-control-grid {
     grid-template-columns: 1fr;
@@ -526,7 +440,6 @@ export default {
   .inspection-export-actions {
     flex-direction: column;
   }
-  .inspection-add-section { padding: .75rem; }
   .inspection-section-heading,
   .inspection-add-footer { align-items: flex-start; }
   .inspection-add-footer { flex-direction: column; }
