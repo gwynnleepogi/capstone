@@ -12,7 +12,7 @@ const ReturnProperty = () => import('@/views/ReturnProperty.vue')
 const MyProperties = () => import('@/views/MyProperties.vue')
 const ItemDetails = () => import('@/views/ItemDetails.vue')
 const AuditLogs = () => import('@/views/AuditLogs.vue')
-const InventoryMovementHistory = () => import('@/views/InventoryMovementHistory.vue')
+const InventorySummary = () => import('@/views/InventorySummary.vue')
 const AccountRequests = () => import('@/views/AccountRequests.vue')
 const PasswordResetRequests = () => import('@/views/PasswordResetRequests.vue')
 const BackupRestore = () => import('@/views/BackupRestore.vue')
@@ -55,9 +55,9 @@ const router = createRouter({
       meta: { roles: ['Administrator'] }
     },
     {
-      path: '/inventory-movement',
-      name: 'InventoryMovementHistory',
-      component: InventoryMovementHistory,
+      path: '/inventory-summary',
+      name: 'InventorySummary',
+      component: InventorySummary,
       meta: { roles: ['Administrator'] }
     },
     {
