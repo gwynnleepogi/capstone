@@ -151,7 +151,15 @@ export default {
     },
     async downloadExcel(group) {
       const isPpe = group === 'PPE'
-      const rows = this.records.filter(row => this.classify(row.items) === group)
+      const rows = []
+      const seenItemIds = new Set()
+      this.records.forEach(record => {
+        const itemId = String(record.item_id || record.items?.id || '')
+        if (this.classify(record.items) === group && itemId && !seenItemIds.has(itemId)) {
+          seenItemIds.add(itemId)
+          rows.push(record)
+        }
+      })
       const inventoryHeaders = isPpe
         ? ['Date Acquired', 'Particular / Articles', 'Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Depreciation', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks']
         : ['Date Acquired', 'Particular / Articles', 'Semi-expendable Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks']
@@ -189,7 +197,7 @@ export default {
       numbers.forEach((value, index) => { sheet.getCell(8, index + 1).value = value })
       rows.forEach(record => {
         const item = record.items || {}
-        const qty = Number(item.quantity || 1)
+        const qty = item.quantity === null || item.quantity === undefined || item.quantity === '' ? 1 : Number(item.quantity)
         const cost = Number(item.cost || 0)
         const disposal = record.disposal_method || ''
         const inventory = [item.acquisition_date ? new Date(item.acquisition_date + 'T00:00:00') : '', (item.article || '') + (item.description ? ' — ' + item.description : ''), item.property_number || '', qty, cost, cost * qty]
