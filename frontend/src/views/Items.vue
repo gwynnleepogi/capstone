@@ -985,7 +985,6 @@
 
 <script>
 import logo from '@/assets/LOGO.png'
-import QRCode from 'qrcode'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
 const QR_SIZE = 400
@@ -1001,6 +1000,7 @@ function loadImage(src) {
 }
 
 async function createQrWithLogo(text) {
+  const { default: QRCode } = await import('qrcode')
   const qrDataUrl = await QRCode.toDataURL(text, {
     errorCorrectionLevel: 'H',
     margin: 2,
