@@ -74,6 +74,7 @@ router.post('/', async (req, res) => {
       .select('id, condition, status')
       .eq('id', item_id).single()
     if (itemError || !item) return res.status(404).json({ error: 'Inventory property not found.' })
+    if (item.condition !== 'Unserviceable') return res.status(400).json({ error: 'Only unserviceable properties can be added for inspection and disposal.' })
 
     const { data, error } = await supabase.from('property_inspections')
       .insert({ item_id, source: 'Administrator', status: 'For Inspection' })
