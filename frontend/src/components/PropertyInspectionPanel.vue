@@ -193,8 +193,6 @@ export default {
       sheet.getCell(6, inventoryCount + 7).value = 'RECORD OF SALES'
       inventoryHeaders.forEach((value, index) => { sheet.getCell(6, index + 1).value = value; sheet.mergeCells(6, index + 1, 7, index + 1) })
       disposalHeaders.forEach((value, index) => { sheet.getCell(7, inventoryCount + index + 1).value = value })
-      const numbers = isPpe ? Array.from({ length: 18 }, (_, i) => i + 1) : [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-      numbers.forEach((value, index) => { sheet.getCell(8, index + 1).value = value })
       rows.forEach(record => {
         const item = record.items || {}
         const qty = 1
@@ -206,7 +204,7 @@ export default {
         const disposalData = [disposal === 'Sale' ? Number(record.disposal_amount || 0) : '', disposal === 'Transfer to Another Agency' ? (record.other_details || 'X') : '', disposal === 'Destruction' ? 'X' : '', disposal === 'Others' ? (record.other_details || 'X') : '', disposal ? cost * qty : '', record.appraised_value == null ? '' : Number(record.appraised_value), record.or_number || '', record.sale_amount == null ? '' : Number(record.sale_amount)]
         const row = sheet.addRow(inventory.concat(disposalData))
         row.height = 28
-        row.eachCell((cell, col) => { cell.alignment = center; cell.border = borders; if (col <= (isPpe ? 10 : 5)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7C43B' } }; if (cell.value instanceof Date) cell.numFmt = 'dd/mm/yyyy'; else if (typeof cell.value === 'number') cell.numFmt = '#,##0.00' })
+        row.eachCell((cell, col) => { cell.alignment = center; cell.border = borders; if (col <= (isPpe ? 10 : 5)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7C43B' } }; if (cell.value instanceof Date) cell.numFmt = 'dd/mm/yyyy'; else if (typeof cell.value === 'number') cell.numFmt = cell.col === 4 ? '0' : '#,##0.00' })
       })
       if (!rows.length) { const row = sheet.addRow(Array(colCount).fill('')); row.eachCell((cell, col) => { cell.border = borders; if (col <= (isPpe ? 10 : 5)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7C43B' } } }) }
       for (let r = 5; r <= 8; r++) { sheet.getRow(r).eachCell({ includeEmpty: true }, cell => { cell.border = borders; cell.alignment = center; cell.font = { name: 'Times New Roman', size: 8, bold: r === 5 } }) }
