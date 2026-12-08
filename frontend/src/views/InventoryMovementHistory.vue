@@ -786,32 +786,9 @@ export default {
         });
 
         let grandTotal = 0;
-        let excelRows = this.reportRows;
-
-        if (isIssuance) {
-          const groupedRows = new Map();
-
-          this.reportRows.forEach(item => {
-            const propertyKey = String(item.propertyNumber || '').trim();
-            const key = propertyKey || String(item.id || item.reference || '');
-            if (!groupedRows.has(key)) {
-              groupedRows.set(key, {
-                ...item,
-                quantity: 0,
-                references: []
-              });
-            }
-
-            const groupedItem = groupedRows.get(key);
-            groupedItem.quantity += Number(item.quantity || 0);
-
-            if (item.reference && !groupedItem.references.includes(item.reference)) {
-              groupedItem.references.push(item.reference);
-            }
-          });
-
-          excelRows = Array.from(groupedRows.values());
-        }
+        // Keep every issuance receipt as a separate Excel row.
+        // Do not combine receipts by property number or add their quantities.
+        const excelRows = this.reportRows;
 
         excelRows.forEach((item, index) => {
           const quantity = Number(item.quantity || 0);
@@ -1760,7 +1737,8 @@ export default {
                 receipt.item_name ||
                 '',
               category: 'Issuance',
-              quantity: Number(receipt.quantity ?? 1),
+              // Each receipt represents one individually tracked property.
+              quantity: 1,
               reference:
                 receipt.receipt_number ||
                 receipt.reference_number ||
