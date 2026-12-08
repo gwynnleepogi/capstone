@@ -1,14 +1,8 @@
 <template>
   <section class="card mb-4">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div>
-        <h5 class="mb-1">Property Inspection and Disposal</h5>
-        <div class="small text-muted">Inspect returned unserviceable properties and record the approved disposal method.</div>
-      </div>
-      <div class="d-flex gap-2">
-        <button class="btn btn-outline-primary btn-sm" type="button" @click="printReport('PPE')">Print PPE IIRUP</button>
-        <button class="btn btn-outline-primary btn-sm" type="button" @click="printReport('Semi-Expendable')">Print Semi-Expendable IIRUP</button>
-      </div>
+    <div class="card-header bg-white d-flex justify-content-end align-items-center flex-wrap gap-2">
+      <button class="btn btn-outline-primary btn-sm" type="button" @click="printReport('PPE')">Print PPE IIRUP</button>
+      <button class="btn btn-outline-primary btn-sm" type="button" @click="printReport('Semi-Expendable')">Print Semi-Expendable IIRUP</button>
     </div>
     <div class="card-body">
       <div class="row g-2 align-items-end mb-3">
@@ -29,7 +23,7 @@
       </div>
       <div v-if="loading" class="text-muted py-3">Loading inspection records...</div>
       <div v-else class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle inspection-table">
           <thead><tr><th>Property No.</th><th>Description</th><th>Classification</th><th>Cost</th><th>Source</th><th>Disposal Method</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
             <tr v-for="record in records" :key="record.id">
@@ -179,6 +173,33 @@ export default {
 </script>
 
 <style scoped>
+.inspection-table {
+  width: 100%;
+  min-width: 1100px;
+  table-layout: auto;
+}
+
+.inspection-table th,
+.inspection-table td {
+  white-space: normal;
+  vertical-align: middle;
+}
+
+.inspection-table th:nth-child(1),
+.inspection-table td:nth-child(1),
+.inspection-table th:nth-child(3),
+.inspection-table td:nth-child(3),
+.inspection-table th:nth-child(4),
+.inspection-table td:nth-child(4),
+.inspection-table th:nth-child(5),
+.inspection-table td:nth-child(5),
+.inspection-table th:nth-child(7),
+.inspection-table td:nth-child(7),
+.inspection-table th:nth-child(8),
+.inspection-table td:nth-child(8) {
+  white-space: nowrap;
+}
+
 .modal-backdrop-custom{position:fixed;inset:0;z-index:1060;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
 .inspection-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 1rem 3rem rgba(0,0,0,.2)}
 </style>
