@@ -2108,10 +2108,18 @@ export default {
 }
 
 .table-container th:nth-child(6),
-.table-container td:nth-child(6) { width: 10%; }
+.table-container td:nth-child(6) {
+  width: 10%;
+  white-space: nowrap !important;
+  overflow-wrap: normal;
+}
 
 .table-container th:nth-child(7),
-.table-container td:nth-child(7) { width: 8%; }
+.table-container td:nth-child(7) {
+  width: 8%;
+  white-space: nowrap !important;
+  overflow-wrap: normal;
+}
 
 .movement-cell,
 .quantity-cell {
