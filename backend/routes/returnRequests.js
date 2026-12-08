@@ -596,12 +596,17 @@ router.patch('/:id/reject', staffOnly, async (req, res) => {
 
     const { data: request, error: requestError } = await supabase
       .from('return_requests')
-      .select('*, items (description, property_number)')
+      .select('*')
       .eq('id', req.params.id)
       .maybeSingle()
 
     if (requestError) return res.status(500).json({ error: requestError.message })
     if (!request) return res.status(404).json({ error: 'Return request not found.' })
+
+    // Resolve the item separately because return_requests.item_id does not
+    // have a PostgREST relationship exposed to items in this database.
+    const [detailedRequest] = await withDetails([request])
+    const requestItem = detailedRequest.items
 
     if (request.status !== 'Pending') {
       return res.status(400).json({
@@ -631,20 +636,20 @@ router.patch('/:id/reject', staffOnly, async (req, res) => {
       'Rejected',
       request.item_id,
       JSON.stringify({
-        description: request.items?.description,
-        property_number: request.items?.property_number,
+        description: requestItem?.description,
+        property_number: requestItem?.property_number,
         status: request.status,
         condition_declared: request.condition_declared,
         return_reason: request.return_reason
       }),
       JSON.stringify({
-        description: request.items?.description,
-        property_number: request.items?.property_number,
+        description: requestItem?.description,
+        property_number: requestItem?.property_number,
         status: 'Rejected',
         condition_declared: request.condition_declared,
         review_remarks: reason
       }),
-      `Rejected return request for ${request.items?.description || 'property'}: ${reason}`,
+      `Rejected return request for ${requestItem?.description || 'property'}: ${reason}`,
       req.profile.id
     )
 
