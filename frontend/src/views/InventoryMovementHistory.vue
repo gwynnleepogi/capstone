@@ -1712,11 +1712,33 @@ export default {
         // ISSUANCES:
         // Use date_issued from the receipt.
         // Item and requester details come from the receipt relationships.
-        const receiptMovements = receipts
+        // Only the latest active receipt for each individual item belongs
+        // in the issued report. Older receipt records remain in the database
+        // for history, but must not create repeated rows for the same property.
+        const latestIssuedReceiptByItem = new Map();
+
+        receipts
           .filter(receipt =>
+            receipt.item_id &&
             this.getIssuanceDate(receipt) &&
-            String(receipt.status || '').toLowerCase() !== 'transferred'
+            String(receipt.status || '').toLowerCase() === 'issued'
           )
+          .forEach(receipt => {
+            const itemId = String(receipt.item_id);
+            const existing = latestIssuedReceiptByItem.get(itemId);
+            const receiptDate = String(
+              receipt.date_issued || receipt.created_at || ''
+            );
+            const existingDate = existing
+              ? String(existing.date_issued || existing.created_at || '')
+              : '';
+
+            if (!existing || receiptDate > existingDate) {
+              latestIssuedReceiptByItem.set(itemId, receipt);
+            }
+          });
+
+        const receiptMovements = Array.from(latestIssuedReceiptByItem.values())
           .map(receipt => {
             const item = this.getRelatedRecord(receipt.items);
             const receiptUser = this.getRelatedRecord(receipt.users);
