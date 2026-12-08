@@ -198,7 +198,7 @@ router.patch('/:id/cancel', async (req, res) => {
       return res.status(409).json({ error: 'This transfer request is no longer pending.' })
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await userSupabase
       .from('property_transfer_requests')
       .update({ status: 'Cancelled' })
       .eq('id', request.id)
