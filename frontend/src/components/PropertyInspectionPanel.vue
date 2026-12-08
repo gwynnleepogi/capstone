@@ -7,17 +7,17 @@
     <div class="card-body">
       <div class="row g-2 align-items-end mb-3">
         <div class="col-md-8">
-          <label class="form-label">Add Existing Unserviceable Property</label>
-          <select v-model="selectedItemId" class="form-select">
-            <option value="">Select an existing inventory property</option>
+          <label class="form-label">Add Existing Unserviceable Properties</label>\n          <div class="form-text mb-1">Select multiple returned unserviceable properties. Hold Ctrl (Windows) while clicking to select more than one.</div>
+          <select v-model="selectedItemIds" class="form-select" multiple size="7" aria-label="Select multiple returned unserviceable properties">
+            
             <option v-for="item in availableItems" :key="item.id" :value="String(item.id)">
               {{ item.property_number || 'No property number' }} — {{ item.description || item.article || 'Property' }}
             </option>
           </select>
         </div>
         <div class="col-md-4">
-          <button class="btn btn-success w-100" type="button" :disabled="!selectedItemId || saving" @click="addProperty">
-            Add to Inspection List
+          <button class="btn btn-success w-100" type="button"  :disabled="!selectedItemIds.length || saving" @click="addProperties">
+            Add Selected Properties
           </button>
         </div>
       </div>
@@ -78,7 +78,7 @@ export default {
     return {
       records: [],
       availableItems: [],
-      selectedItemId: '',
+      selectedItemIds: [],
       editing: null,
       form: { inspection_date: '', disposal_date: '', disposal_method: '', other_details: '', status: 'For Inspection', remarks: '' },
       loading: false,
@@ -112,15 +112,15 @@ export default {
     },
     classify(item) { return Number(item?.cost || 0) >= 50000 ? 'PPE' : 'Semi-Expendable' },
     money(value) { return Number(value || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' }) },
-    async addProperty() {
+    async addProperties() {
       this.saving = true
       try {
-        const response = await fetch('/api/property-inspections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: this.selectedItemId }) })
+        const response = await fetch('/api/property-inspections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_ids: this.selectedItemIds }) })
         const data = await response.json()
-        if (!response.ok) throw new Error(data.error || 'Unable to add property.')
-        this.selectedItemId = ''
+        if (!response.ok) throw new Error(data.error || 'Unable to add selected properties.')
+        this.selectedItemIds = []
         await this.load()
-        window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Property added to inspection list.' }))
+        window.dispatchEvent(new CustomEvent('show-toast', { detail: `${data.added || 0} properties added to the inspection list.` }))
       } catch (error) {
         window.dispatchEvent(new CustomEvent('show-toast', { detail: error.message }))
       } finally { this.saving = false }
