@@ -1173,6 +1173,7 @@ export default {
         }
 
         this.returns = Array.isArray(data) ? data : []
+        window.dispatchEvent(new Event('returns-updated'))
       } catch (error) {
         console.log(error)
 
