@@ -1,22 +1,22 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import Login from '@/views/Login.vue'
-import Dashboard from '@/views/Dashboard.vue'
-import Items from '@/views/Items.vue'
-import Offices from '@/views/Offices.vue'
-import Personnel from '@/views/Personnel.vue'
-import PropertyReceipts from '@/views/PropertyReceipts.vue'
-import Returns from '@/views/Returns.vue'
-import Transfers from '@/views/Transfers.vue'
-import ReturnProperty from '@/views/ReturnProperty.vue'
-import MyProperties from '@/views/MyProperties.vue'
-import ItemDetails from '@/views/ItemDetails.vue'
-import AuditLogs from '@/views/AuditLogs.vue'
-import InventoryMovementHistory from '@/views/InventoryMovementHistory.vue'
-import AccountRequests from '@/views/AccountRequests.vue'
-import PasswordResetRequests from '@/views/PasswordResetRequests.vue'
-import BackupRestore from '@/views/BackupRestore.vue'
-import PropertyIncidents from '@/views/PropertyIncidents.vue'
+const Login = () => import('@/views/Login.vue')
+const Dashboard = () => import('@/views/Dashboard.vue')
+const Items = () => import('@/views/Items.vue')
+const Offices = () => import('@/views/Offices.vue')
+const Personnel = () => import('@/views/Personnel.vue')
+const PropertyReceipts = () => import('@/views/PropertyReceipts.vue')
+const Returns = () => import('@/views/Returns.vue')
+const Transfers = () => import('@/views/Transfers.vue')
+const ReturnProperty = () => import('@/views/ReturnProperty.vue')
+const MyProperties = () => import('@/views/MyProperties.vue')
+const ItemDetails = () => import('@/views/ItemDetails.vue')
+const AuditLogs = () => import('@/views/AuditLogs.vue')
+const InventoryMovementHistory = () => import('@/views/InventoryMovementHistory.vue')
+const AccountRequests = () => import('@/views/AccountRequests.vue')
+const PasswordResetRequests = () => import('@/views/PasswordResetRequests.vue')
+const BackupRestore = () => import('@/views/BackupRestore.vue')
+const PropertyIncidents = () => import('@/views/PropertyIncidents.vue')
 
 
 const router = createRouter({
