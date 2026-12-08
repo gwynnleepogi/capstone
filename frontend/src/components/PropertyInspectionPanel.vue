@@ -20,14 +20,6 @@
       <div class="col-6 col-xl-3">
         <div class="card h-100">
           <div class="card-body">
-            <div class="text-muted small mb-1">For Disposal</div>
-            <div class="h3 mb-0">{{ records.filter(record => record.status === 'For Disposal').length }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-xl-3">
-        <div class="card h-100">
-          <div class="card-body">
             <div class="text-muted small mb-1">Disposed</div>
             <div class="h3 mb-0">{{ records.filter(record => record.status === 'Disposed').length }}</div>
           </div>
@@ -139,10 +131,10 @@
           <div class="card-body">
             <div class="row g-3">
               <div class="col-md-6"><label class="form-label">Inspection Date</label><input v-model="form.inspection_date" type="date" class="form-control"></div>
-              <div class="col-md-6"><label class="form-label">Status</label><select v-model="form.status" class="form-select"><option>For Inspection</option><option>For Disposal</option><option>Disposed</option></select></div>
+              <div class="col-md-6"><label class="form-label">Status</label><input class="form-control" :value="form.disposal_method ? 'Disposed' : 'For Inspection'" readonly><div class="form-text">Status updates automatically when a disposal method is selected.</div></div>
               <div class="col-md-6"><label class="form-label">Disposal Method</label><select v-model="form.disposal_method" class="form-select"><option value="">Select method</option><option>Sale</option><option>Transfer to Another Agency</option><option>Destruction</option><option>Others</option></select></div>
               <div class="col-md-6"><label class="form-label">{{ form.disposal_method === 'Transfer to Another Agency' ? 'Receiving Agency / Entity' : 'Details (if applicable)' }}</label><input v-model.trim="form.other_details" class="form-control" maxlength="500" :placeholder="form.disposal_method === 'Transfer to Another Agency' ? 'Enter receiving agency/entity' : 'Specify details'"></div>
-              <div class="col-md-6"><label class="form-label">Disposal Date</label><input v-model="form.disposal_date" type="date" class="form-control" :disabled="form.status !== 'Disposed'"></div>
+              <div class="col-md-6"><label class="form-label">Disposal Date</label><input v-model="form.disposal_date" type="date" class="form-control" :disabled="!form.disposal_method" :required="!!form.disposal_method"></div>
               <div class="col-12"><label class="form-label">Remarks</label><textarea v-model.trim="form.remarks" class="form-control" rows="2"></textarea></div>
             </div>
           </div>
@@ -167,7 +159,7 @@ export default {
       availableItems: [],
       selectedItemIds: [],
       editing: null,
-      form: { inspection_date: '', disposal_date: '', disposal_method: '', other_details: '', status: 'For Inspection', remarks: '' },
+      form: { inspection_date: '', disposal_date: '', disposal_method: '', other_details: '', remarks: '' },
       loading: false,
       saving: false
     }
@@ -219,7 +211,6 @@ export default {
         disposal_date: record.disposal_date || '',
         disposal_method: record.disposal_method || '',
         other_details: record.other_details || '',
-        status: record.status || 'For Inspection',
         remarks: record.remarks || ''
       }
     },
