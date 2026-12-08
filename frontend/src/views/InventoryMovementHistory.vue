@@ -262,7 +262,6 @@
 </template>
 
 <script>
-import ExcelJS from 'exceljs';
 
 export default {
   name: 'InventoryMovementHistory',
@@ -787,6 +786,7 @@ export default {
       }
 
       try {
+        const { default: ExcelJS } = await import('exceljs')
         const workbook = new ExcelJS.Workbook();
 
         const isIssuance = this.reportToPrint === 'issuance';
