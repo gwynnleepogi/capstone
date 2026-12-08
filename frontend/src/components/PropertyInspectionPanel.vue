@@ -1,8 +1,8 @@
 <template>
   <section class="card mb-4">
     <div class="card-header bg-white d-flex justify-content-end align-items-center flex-wrap gap-2">
-      <button class="btn btn-outline-primary btn-sm" type="button" @click="printReport('PPE')">Print PPE IIRUP</button>
-      <button class="btn btn-outline-primary btn-sm" type="button" @click="printReport('Semi-Expendable')">Print Semi-Expendable IIRUP</button>
+      <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('PPE')">Download PPE Excel</button>
+      <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('Semi-Expendable')">Download Semi-Expendable Excel</button>
     </div>
     <div class="card-body">
       <div class="row g-2 align-items-end mb-3">
@@ -70,6 +70,8 @@
 </template>
 
 <script>
+import ExcelJS from 'exceljs'
+
 export default {
   name: 'PropertyInspectionPanel',
   data() {
@@ -147,80 +149,78 @@ export default {
         window.dispatchEvent(new CustomEvent('show-toast', { detail: error.message }))
       } finally { this.saving = false }
     },
-    printReport(group) {
+    async downloadExcel(group) {
       const isPpe = group === 'PPE'
       const rows = this.records.filter(row => this.classify(row.items) === group)
-      const escape = value => String(value == null ? '' : value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]))
-      const moneyValue = value => value == null || value === '' ? '' : Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      const dateValue = value => {
-        if (!value) return ''
-        const date = new Date(value + (String(value).length === 10 ? 'T00:00:00' : ''))
-        return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-PH')
-      }
-      const fundClusters = [...new Set(rows.map(row => row.items?.fund_cluster).filter(Boolean))]
-      const fundCluster = fundClusters.length === 1 ? fundClusters[0] : ''
-      const body = rows.map(row => {
-        const item = row.items || {}
-        const qty = Number(item.quantity || 1)
-        const unitCost = Number(item.cost || 0)
-        const totalCost = unitCost * qty
-        const disposal = row.disposal_method || ''
-        const cells = [
-          dateValue(item.acquisition_date),
-          (item.article || '') + (item.description ? ' — ' + item.description : ''),
-          item.property_number || '',
-          qty || '',
-          moneyValue(unitCost),
-          moneyValue(totalCost),
-          isPpe ? moneyValue(item.accumulated_depreciation) : null,
-          moneyValue(item.accumulated_impairment_losses),
-          moneyValue(item.carrying_amount),
-          row.remarks || ''
-        ]
-        const disposalCells = [
-          disposal === 'Sale' ? moneyValue(row.disposal_amount) : '',
-          disposal === 'Transfer to Another Agency' ? (row.other_details || 'X') : '',
-          disposal === 'Destruction' ? 'X' : '',
-          disposal === 'Others' ? (row.other_details || 'X') : '',
-          disposal ? moneyValue(totalCost) : '',
-          moneyValue(row.appraised_value),
-          row.or_number || '',
-          moneyValue(row.sale_amount)
-        ]
-        const finalCells = cells.filter(value => value !== null).concat(disposalCells)
-        return '<tr>' + finalCells.map((value, index) => {
-          const yellow = index < (isPpe ? 10 : 5) ? ' class="inventory-cell"' : ''
-          return '<td' + yellow + '>' + escape(value) + '</td>'
-        }).join('') + '</tr>'
-      }).join('')
       const inventoryHeaders = isPpe
         ? ['Date Acquired', 'Particular / Articles', 'Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Depreciation', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks']
         : ['Date Acquired', 'Particular / Articles', 'Semi-expendable Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks']
       const disposalHeaders = ['Sale', 'Transfer', 'Destruction', 'Others (Specify)', 'Total', 'Appraised Value', 'OR No.', 'Amount']
-      const colCount = isPpe ? 18 : 17
-      const title = isPpe
-        ? 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE PROPERTY, PLANT, AND EQUIPMENT'
-        : 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE SEMI-EXPENDABLE PROPERTY'
-      const win = window.open('', '_blank')
-      if (!win) return
-      const inventoryHeaderHtml = inventoryHeaders.map(header => '<th>' + escape(header) + '</th>').join('')
-      const firstRow = '<tr><th colspan="' + inventoryHeaders.length + '">INVENTORY</th><th colspan="8">INSPECTION and DISPOSAL</th></tr>'
-      const secondRow = '<tr>' + inventoryHeaderHtml + '<th colspan="5">DISPOSAL</th><th rowspan="1">Appraised Value</th><th colspan="2">RECORD OF SALES</th></tr>'
-      const columnNumbers = isPpe ? Array.from({ length: 18 }, (_, index) => index + 1) : [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]\n      const thirdRow = '<tr>' + columnNumbers.map(number => '<th>' + number + '</th>').join('') + '</tr>'
-      const blankRows = rows.length ? '' : '<tr>' + Array.from({ length: colCount }, () => '<td class="inventory-cell">&nbsp;</td>').join('') + '</tr>'
-      const printedRows = body || blankRows
-      const dateText = new Date().toLocaleDateString('en-PH')
-      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + escape(title) + '</title><style>@page{size:landscape;margin:8mm}*{box-sizing:border-box}body{font-family:"Times New Roman",serif;color:#000;margin:0;font-size:8px}h1{font-size:12px;text-align:center;margin:0 0 4px;font-weight:bold}.asof{text-align:center;margin:0 0 7px}.topline{display:flex;justify-content:space-between;border-top:5px solid #d9b52b;border-bottom:5px solid #d9b52b;padding:3px 2px;margin-bottom:4px;font-size:8px}.officer{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;text-align:center;margin:4px 0 12px}.officer div{border-bottom:1px solid #111;height:13px}.officer small{display:block;font-style:italic;font-size:8px;margin-top:2px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7px}th,td{border:1px solid #111;text-align:center;vertical-align:middle;padding:3px 2px;overflow-wrap:anywhere}thead th{font-weight:normal}thead tr:first-child th{font-weight:bold;font-size:8px;height:18px}thead tr:nth-child(2) th{height:32px}thead tr:nth-child(3) th{height:15px}.inventory-cell{background:#e7c43b}.data-row td{height:20px}.footer{display:grid;grid-template-columns:2fr 1.15fr 1.15fr;border:1px solid #111;border-top:0;min-height:145px}.request{border-right:1px solid #111;display:flex;flex-direction:column}.request-text{text-align:center;padding:25px 12px 16px;flex:1}.request-sign{background:#e7c43b;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 8px;text-align:center;min-height:72px}.request-sign .line{border-bottom:1px solid #111;width:40%;height:18px;margin:0 auto 4px}.designation{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:8px 4px}.cert{padding:10px 7px;display:flex;flex-direction:column;justify-content:space-between;line-height:1.25}.cert:not(:last-child){border-right:1px solid #111}.cert p{margin:0;text-align:left}.sigline{border-bottom:1px solid #111;width:65%;height:20px;margin:14px 0 3px}.siglabel{text-align:left}.witness .sigline{margin-top:42px}.annex{text-align:right;font-weight:bold;margin-bottom:3px}.no-data{text-align:center;height:22px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>' +
-        (!isPpe ? '<div class="annex">Annex A.10</div>' : '') +
-        '<h1>' + escape(title) + '</h1><div class="asof">As of ____________________</div>' +
-        '<div class="topline"><span>Entity Name: NUEVA VIZCAYA STATE UNIVERSITY</span><span>Fund Cluster: ' + escape(fundCluster) + '</span></div>' +
-        '<div class="officer"><div><small>(Name of Accountable Officer)</small></div><div><small>(Designation)</small></div><div><small>(Station)</small></div></div>' +
-        '<table><thead>' + firstRow + secondRow + thirdRow + '</thead><tbody>' + printedRows + '</tbody></table>' +
-        '<div class="footer"><div class="request"><div class="request-text">I HEREBY request inspection and disposition, pursuant to Section 79 of PD 1445, of the property enumerated above.</div><div class="request-sign"><div>Requested by:<div class="line"></div>(Signature over Printed Name of Accountable Officer)</div><div>Approved by:<div class="line"></div>(Signature over Printed Name of Authorized Official)</div></div><div class="designation"><div>(Designation of Accountable Officer)</div><div>(Designation of Authorized Official)</div></div></div>' +
-        '<div class="cert"><p>I CERTIFY that I have inspected each and every article enumerated in this report, and that the disposition made thereof was, in my judgment, the best for the public interest.</p><div><div class="sigline"></div><div class="siglabel">(Signature over Printed Name of Inspection Officer)</div></div></div>' +
-        '<div class="cert witness"><p>I CERTIFY that I have witnessed the disposition of the articles enumerated on this report this ____ day of ____________.</p><div><div class="sigline"></div><div class="siglabel">(Signature over Printed Name of Witness)</div></div></div></div>' +
-        '<script>window.onload=function(){window.print()}<\\/script></body></html>')
-      win.document.close()
+      const inventoryCount = inventoryHeaders.length
+      const colCount = inventoryCount + disposalHeaders.length
+      const title = isPpe ? 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE PROPERTY, PLANT, AND EQUIPMENT' : 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE SEMI-EXPENDABLE PROPERTY'
+      const workbook = new ExcelJS.Workbook()
+      workbook.creator = 'NVSU Property Management System'
+      const sheet = workbook.addWorksheet(isPpe ? 'PPE IIRUP' : 'Semi-Expendable IIRUP')
+      sheet.columns = Array.from({ length: colCount }, (_, index) => ({ width: index === 1 ? 30 : 13 }))
+      sheet.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }
+      const border = { style: 'thin', color: { argb: 'FF000000' } }
+      const borders = { top: border, bottom: border, left: border, right: border }
+      const center = { vertical: 'middle', horizontal: 'center', wrapText: true }
+      const mergeText = (row, first, last, value) => { if (last > first) sheet.mergeCells(row, first, row, last); sheet.getCell(row, first).value = value; sheet.getCell(row, first).alignment = center }
+      mergeText(1, 1, colCount, title)
+      sheet.getCell(1, 1).font = { name: 'Times New Roman', size: 14, bold: true }
+      mergeText(2, 1, colCount, 'As of ____________________')
+      mergeText(3, 1, Math.ceil(colCount / 2), 'Entity Name: NUEVA VIZCAYA STATE UNIVERSITY')
+      const clusters = [...new Set(rows.map(row => row.items && row.items.fund_cluster).filter(Boolean))]
+      mergeText(3, Math.ceil(colCount / 2) + 1, colCount, 'Fund Cluster: ' + clusters.join(', '))
+      mergeText(4, 1, Math.ceil(colCount / 3), '________________________\n(Name of Accountable Officer)')
+      mergeText(4, Math.ceil(colCount / 3) + 1, Math.ceil(colCount * 2 / 3), '________________________\n(Designation)')
+      mergeText(4, Math.ceil(colCount * 2 / 3) + 1, colCount, '________________________\n(Station)')
+      mergeText(5, 1, inventoryCount, 'INVENTORY')
+      mergeText(5, inventoryCount + 1, colCount, 'INSPECTION AND DISPOSAL')
+      mergeText(6, inventoryCount + 1, inventoryCount + 5, 'DISPOSAL')
+      sheet.mergeCells(6, inventoryCount + 7, 6, inventoryCount + 8)
+      sheet.getCell(6, inventoryCount + 6).value = 'Appraised Value'
+      sheet.getCell(6, inventoryCount + 7).value = 'RECORD OF SALES'
+      inventoryHeaders.forEach((value, index) => { sheet.getCell(6, index + 1).value = value; sheet.mergeCells(6, index + 1, 7, index + 1) })
+      disposalHeaders.forEach((value, index) => { sheet.getCell(7, inventoryCount + index + 1).value = value })
+      const numbers = isPpe ? Array.from({ length: 18 }, (_, i) => i + 1) : [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+      numbers.forEach((value, index) => { sheet.getCell(8, index + 1).value = value })
+      rows.forEach(record => {
+        const item = record.items || {}
+        const qty = Number(item.quantity || 1)
+        const cost = Number(item.cost || 0)
+        const disposal = record.disposal_method || ''
+        const inventory = [item.acquisition_date ? new Date(item.acquisition_date + 'T00:00:00') : '', (item.article || '') + (item.description ? ' — ' + item.description : ''), item.property_number || '', qty, cost, cost * qty]
+        if (isPpe) inventory.push(item.accumulated_depreciation == null ? '' : Number(item.accumulated_depreciation))
+        inventory.push(item.accumulated_impairment_losses == null ? '' : Number(item.accumulated_impairment_losses), item.carrying_amount == null ? '' : Number(item.carrying_amount), record.remarks || '')
+        const disposalData = [disposal === 'Sale' ? Number(record.disposal_amount || 0) : '', disposal === 'Transfer to Another Agency' ? (record.other_details || 'X') : '', disposal === 'Destruction' ? 'X' : '', disposal === 'Others' ? (record.other_details || 'X') : '', disposal ? cost * qty : '', record.appraised_value == null ? '' : Number(record.appraised_value), record.or_number || '', record.sale_amount == null ? '' : Number(record.sale_amount)]
+        const row = sheet.addRow(inventory.concat(disposalData))
+        row.height = 28
+        row.eachCell((cell, col) => { cell.alignment = center; cell.border = borders; if (col <= (isPpe ? 10 : 5)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7C43B' } }; if (cell.value instanceof Date) cell.numFmt = 'dd/mm/yyyy'; else if (typeof cell.value === 'number') cell.numFmt = '#,##0.00' })
+      })
+      if (!rows.length) { const row = sheet.addRow(Array(colCount).fill('')); row.eachCell((cell, col) => { cell.border = borders; if (col <= (isPpe ? 10 : 5)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7C43B' } } }) }
+      for (let r = 5; r <= 8; r++) { sheet.getRow(r).eachCell({ includeEmpty: true }, cell => { cell.border = borders; cell.alignment = center; cell.font = { name: 'Times New Roman', size: 8, bold: r === 5 } }) }
+      const footer = sheet.rowCount + 2
+      mergeText(footer, 1, inventoryCount, 'I HEREBY request inspection and disposition, pursuant to Section 79 of PD 1445, of the property enumerated above.')
+      mergeText(footer, inventoryCount + 1, inventoryCount + 4, 'I CERTIFY that I have inspected each and every article enumerated in this report, and that the disposition made thereof was, in my judgment, the best for the public interest.')
+      mergeText(footer, inventoryCount + 5, colCount, 'I CERTIFY that I have witnessed the disposition of the articles enumerated on this report this ____ day of ____________.')
+      sheet.getRow(footer).height = 75
+      mergeText(footer + 1, 1, Math.floor(inventoryCount / 2), 'Requested by: ____________________\n(Signature over Printed Name of Accountable Officer)')
+      mergeText(footer + 1, Math.floor(inventoryCount / 2) + 1, inventoryCount, 'Approved by: ____________________\n(Signature over Printed Name of Authorized Official)')
+      mergeText(footer + 1, inventoryCount + 1, inventoryCount + 4, '________________________\n(Signature over Printed Name of Inspection Officer)')
+      mergeText(footer + 1, inventoryCount + 5, colCount, '________________________\n(Signature over Printed Name of Witness)')
+      sheet.getRow(footer + 1).height = 55
+      sheet.eachRow(row => row.eachCell({ includeEmpty: true }, cell => { if (!cell.font || !cell.font.name) cell.font = { name: 'Times New Roman', size: 8 } }))
+      const buffer = await workbook.xlsx.writeBuffer()
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = (isPpe ? 'IIRUP-PPE-' : 'IIRUP-Semi-Expendable-') + new Date().toISOString().slice(0, 10) + '.xlsx'
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url)
+      window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Excel report downloaded.' }))
     }
   }
 }
