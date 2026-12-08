@@ -1614,12 +1614,15 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 }
 
 .property-inspection-modal-dialog {
-  width: 90vw;
-  max-width: 90vw;
-  margin: 1.5rem auto;
+  width: 90vw !important;
+  max-width: 90vw !important;
+  flex: 0 0 90vw;
+  margin: 1.5rem auto !important;
 }
 
 .property-inspection-modal-dialog .modal-content {
+  width: 100%;
+  min-width: 0;
   max-height: calc(100vh - 3rem);
   border: 0;
   border-radius: 14px;
@@ -1636,9 +1639,10 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 
 @media (max-width: 575.98px) {
   .property-inspection-modal-dialog {
-    width: calc(100vw - 1rem);
-    max-width: calc(100vw - 1rem);
-    margin: .5rem auto;
+    width: calc(100vw - 1rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    flex: 0 0 calc(100vw - 1rem);
+    margin: .5rem auto !important;
   }
 
   .property-inspection-modal-dialog .modal-content {
