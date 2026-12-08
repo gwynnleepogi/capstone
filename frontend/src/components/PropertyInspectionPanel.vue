@@ -1,44 +1,77 @@
 <template>
-  <section class="card mb-4">
-    <div class="card-header bg-white d-flex justify-content-end align-items-center flex-wrap gap-2">
-      <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('PPE')">Download PPE Excel</button>
-      <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('Semi-Expendable')">Download Semi-Expendable Excel</button>
-    </div>
-    <div class="card-body">
-      <div class="row g-2 align-items-end mb-3">
-        <div class="col-md-8">
-          <label class="form-label">Add Existing Unserviceable Properties</label>
-          <div class="form-text mb-2">Check the properties you want to add to the inspection list.</div>
-          <div class="inspection-property-checklist border rounded p-2">
-            <label v-for="item in availableItems" :key="item.id" class="inspection-property-option d-flex align-items-start gap-2 p-2 mb-1 rounded">
-              <input v-model="selectedItemIds" class="form-check-input mt-1" type="checkbox" :value="String(item.id)">
-              <span>{{ item.property_number || 'No property number' }} — {{ item.description || item.article || 'Property' }}</span>
-            </label>
-            <div v-if="!availableItems.length" class="text-muted small p-2">No returned unserviceable properties available.</div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <button class="btn btn-success w-100" type="button"  :disabled="!selectedItemIds.length || saving" @click="addProperties">
-            Add Selected Properties
-          </button>
-        </div>
+  <section class="inspection-panel">
+    <div class="inspection-toolbar">
+      <div>
+        <h5 class="mb-1">Property Inspection and Disposal</h5>
+        <div class="text-muted small">Review unserviceable properties and record the approved disposal method.</div>
       </div>
-      <div v-if="loading" class="text-muted py-3">Loading inspection records...</div>
+      <div class="inspection-export-actions">
+        <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('PPE')">Download PPE Excel</button>
+        <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('Semi-Expendable')">Download Semi-Expendable Excel</button>
+      </div>
+    </div>
+
+    <div class="inspection-add-section">
+      <div class="inspection-section-heading">
+        <div>
+          <h6 class="mb-1">Add Existing Unserviceable Properties</h6>
+          <p class="text-muted small mb-0">Select one or more properties to include in the inspection list.</p>
+        </div>
+        <span class="small text-muted">{{ selectedItemIds.length }} selected</span>
+      </div>
+      <div class="inspection-property-checklist">
+        <label v-for="item in availableItems" :key="item.id" class="inspection-property-option">
+          <input v-model="selectedItemIds" class="form-check-input" type="checkbox" :value="String(item.id)">
+          <span class="inspection-property-option-text">
+            <strong>{{ item.property_number || 'No property number' }}</strong>
+            <span>{{ item.description || item.article || 'Property' }}</span>
+          </span>
+        </label>
+        <div v-if="!availableItems.length" class="inspection-empty-options">No returned unserviceable properties available.</div>
+      </div>
+      <div class="inspection-add-footer">
+        <span class="small text-muted">Only existing unserviceable inventory records can be added.</span>
+        <button class="btn btn-success" type="button" :disabled="!selectedItemIds.length || saving" @click="addProperties">
+          {{ saving ? 'Adding...' : 'Add Selected Properties' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="inspection-records-section">
+      <div class="inspection-section-heading">
+        <div>
+          <h6 class="mb-1">Inspection Records</h6>
+          <p class="text-muted small mb-0">Manage the inspection result and disposal decision for each property.</p>
+        </div>
+        <span class="inspection-record-count">{{ records.length }} {{ records.length === 1 ? 'record' : 'records' }}</span>
+      </div>
+      <div v-if="loading" class="text-muted text-center py-4">Loading inspection records...</div>
       <div v-else class="table-responsive">
-        <table class="table table-hover align-middle inspection-table">
-          <thead><tr><th>Property No.</th><th>Description</th><th>Classification</th><th>Cost</th><th>Source</th><th>Disposal Method</th><th>Status</th><th>Action</th></tr></thead>
+        <table class="table table-hover align-middle inspection-table mb-0">
+          <thead>
+            <tr>
+              <th>Property No.</th>
+              <th>Description</th>
+              <th>Classification</th>
+              <th>Cost</th>
+              <th>Source</th>
+              <th>Disposal Method</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="record in records" :key="record.id">
-              <td>{{ record.items?.property_number || '-' }}</td>
-              <td>{{ record.items?.description || record.items?.article || '-' }}</td>
-              <td>{{ record.property_classification || classify(record.items) }}</td>
-              <td>{{ money(record.items?.cost) }}</td>
-              <td>{{ record.source === 'Return' ? 'Return' : 'Admin Added' }}</td>
-              <td>{{ record.disposal_method || 'Pending' }}<div v-if="record.other_details" class="small text-muted">{{ record.other_details }}</div></td>
+              <td class="inspection-property-number">{{ record.items?.property_number || '-' }}</td>
+              <td class="inspection-description">{{ record.items?.description || record.items?.article || '-' }}</td>
+              <td><span class="inspection-classification">{{ record.property_classification || classify(record.items) }}</span></td>
+              <td class="text-nowrap">{{ money(record.items?.cost) }}</td>
+              <td><span class="inspection-source">{{ record.source === 'Return' ? 'Return' : 'Admin Added' }}</span></td>
+              <td class="inspection-disposal">{{ record.disposal_method || 'Pending' }}<div v-if="record.other_details" class="small text-muted">{{ record.other_details }}</div></td>
               <td><span class="badge" :class="record.status === 'Disposed' ? 'bg-success' : record.status === 'For Disposal' ? 'bg-warning text-dark' : 'bg-secondary'">{{ record.status }}</span></td>
-              <td><button class="btn btn-sm btn-outline-primary" type="button" @click="edit(record)">Inspect / Update</button></td>
+              <td class="text-end"><button class="btn btn-sm btn-outline-primary text-nowrap" type="button" @click="edit(record)">Inspect / Update</button></td>
             </tr>
-            <tr v-if="!records.length"><td colspan="8" class="text-center text-muted py-4">No properties in the inspection list.</td></tr>
+            <tr v-if="!records.length"><td colspan="8" class="text-center text-muted py-5">No properties in the inspection list.</td></tr>
           </tbody>
         </table>
       </div>
@@ -235,52 +268,170 @@ export default {
 </script>
 
 <style scoped>
+.inspection-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.inspection-toolbar,
+.inspection-section-heading,
+.inspection-add-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.inspection-toolbar {
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.inspection-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.inspection-add-section {
+  padding: 1rem;
+  border: 1px solid #dee2e6;
+  border-radius: .65rem;
+  background: #f8f9fa;
+}
+
+.inspection-section-heading {
+  margin-bottom: .85rem;
+}
+
 .inspection-property-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: .5rem;
   max-height: 230px;
   overflow-y: auto;
-  background: #fff;
+  padding: .25rem;
 }
 
 .inspection-property-option {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  min-width: 0;
+  padding: .7rem;
+  border: 1px solid #dee2e6;
+  border-radius: .5rem;
+  background: #fff;
   cursor: pointer;
   user-select: none;
 }
 
 .inspection-property-option:hover {
-  background: #f5f7fa;
+  border-color: #86b7fe;
+  background: #f4f8ff;
 }
 
 .inspection-property-option .form-check-input {
   flex: 0 0 auto;
+  margin-top: .2rem;
+}
+
+.inspection-property-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: .15rem;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.inspection-property-option-text strong {
+  color: #212529;
+}
+
+.inspection-property-option-text span {
+  color: #6c757d;
+}
+
+.inspection-empty-options {
+  grid-column: 1 / -1;
+  padding: 1rem;
+  color: #6c757d;
+  text-align: center;
+  background: #fff;
+  border: 1px dashed #ced4da;
+  border-radius: .5rem;
+}
+
+.inspection-add-footer {
+  flex-wrap: wrap;
+  margin-top: .85rem;
+  padding-top: .85rem;
+  border-top: 1px solid #e1e5e9;
+}
+
+.inspection-record-count,
+.inspection-classification,
+.inspection-source {
+  display: inline-block;
+  padding: .25rem .55rem;
+  border-radius: 999px;
+  background: #f1f3f5;
+  color: #495057;
+  font-size: .78rem;
+  white-space: nowrap;
+}
+
+.inspection-records-section {
+  min-width: 0;
 }
 
 .inspection-table {
-  width: 100%;
-  min-width: 1100px;
-  table-layout: auto;
+  min-width: 1050px;
 }
 
-.inspection-table th,
+.inspection-table th {
+  padding: .8rem .75rem;
+  background: #f8f9fa;
+  color: #495057;
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+
 .inspection-table td {
-  white-space: normal;
+  padding: .85rem .75rem;
   vertical-align: middle;
 }
 
-.inspection-table th:nth-child(1),
-.inspection-table td:nth-child(1),
-.inspection-table th:nth-child(3),
-.inspection-table td:nth-child(3),
-.inspection-table th:nth-child(4),
-.inspection-table td:nth-child(4),
-.inspection-table th:nth-child(5),
-.inspection-table td:nth-child(5),
-.inspection-table th:nth-child(7),
-.inspection-table td:nth-child(7),
-.inspection-table th:nth-child(8),
-.inspection-table td:nth-child(8) {
+.inspection-property-number {
+  font-weight: 600;
   white-space: nowrap;
+}
+
+.inspection-description {
+  min-width: 210px;
+  max-width: 310px;
+  overflow-wrap: anywhere;
+}
+
+.inspection-disposal {
+  min-width: 180px;
 }
 
 .modal-backdrop-custom{position:fixed;inset:0;z-index:1060;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
 .inspection-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 1rem 3rem rgba(0,0,0,.2)}
+
+@media (max-width: 600px) {
+  .inspection-add-section { padding: .75rem; }
+  .inspection-section-heading,
+  .inspection-add-footer { align-items: flex-start; }
+  .inspection-add-footer { flex-direction: column; }
+  .inspection-add-footer .btn { width: 100%; }
+  .inspection-property-checklist { grid-template-columns: 1fr; }
+}
 </style>
