@@ -41,7 +41,7 @@
       aria-labelledby="propertyInspectionModalLabel"
       aria-hidden="true"
     >
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable property-inspection-modal-dialog" style="width: 90vw !important; max-width: 90vw !important; min-width: 90vw; margin: 1.5rem auto !important;">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable property-inspection-modal-dialog" style="width: 98vw !important; max-width: 98vw !important; min-width: 98vw; margin: 1rem auto !important;">
         <div class="modal-content">
           <div class="modal-header">
             <div>
@@ -1616,7 +1616,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 .property-inspection-modal-dialog {
   width: 90vw !important;
   max-width: 90vw !important;
-  flex: 0 0 90vw;
+  flex: 0 0 98vw;
   margin: 1.5rem auto !important;
 }
 
