@@ -106,9 +106,9 @@
                 <td><span class="badge" :class="statusClass(request.status)">{{ request.status }}</span></td>
                 <td>{{ request.review_remarks || request.remarks || '-' }}</td>
                 <td>
-                  <button v-if="request.status === 'Pending'" type="button" class="btn btn-sm btn-outline-danger"
-                    :disabled="cancellingId === request.id" @click="cancelRequest(request)">
-                    {{ cancellingId === request.id ? 'Cancelling...' : 'Cancel' }}
+                  <button v-if="request.status === 'Pending'" type="button" class="btn btn-sm btn-danger"
+                    :disabled="deletingId === request.id" @click="deleteRequest(request)">
+                    {{ deletingId === request.id ? 'Deleting...' : 'Delete' }}
                   </button>
                   <span v-else class="text-muted">-</span>
                 </td>
@@ -129,7 +129,7 @@ export default {
       loading: true,
       requestsLoading: true,
       saving: false,
-      cancellingId: null,
+      deletingId: null,
       showRequestForm: false,
       properties: [],
       requests: [],
@@ -231,26 +231,25 @@ export default {
         this.requestsLoading = false
       }
     },
-    async cancelRequest(request) {
+    async deleteRequest(request) {
       if (!request || request.status !== 'Pending') return
-      if (!window.confirm('Cancel this pending transfer request?')) return
+      if (!window.confirm('Permanently delete this pending transfer request? This cannot be undone.')) return
 
-      this.cancellingId = request.id
+      this.deletingId = request.id
       try {
-        const response = await fetch('/api/property-transfer-requests/' + encodeURIComponent(request.id) + '/cancel', {
-          method: 'PATCH',
-          headers: this.authHeaders(true),
-          body: JSON.stringify({})
+        const response = await fetch('/api/property-transfer-requests/' + encodeURIComponent(request.id), {
+          method: 'DELETE',
+          headers: this.authHeaders()
         })
         const data = await response.json()
-        if (!response.ok) throw new Error(data.error || 'Unable to cancel transfer request.')
-        this.toast('Transfer request cancelled.')
+        if (!response.ok) throw new Error(data.error || 'Unable to delete transfer request.')
+        this.toast('Transfer request deleted.')
         window.dispatchEvent(new CustomEvent('transfer-requests-updated'))
         await this.loadRequests()
       } catch (error) {
         this.toast(error.message)
       } finally {
-        this.cancellingId = null
+        this.deletingId = null
       }
     },
     async submitRequest() {
