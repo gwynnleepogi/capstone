@@ -396,7 +396,7 @@
           </div>
 
           <div class="modal-footer no-print">
-            <button type="button" class="btn btn-outline-primary" :disabled="itemsLoading || filteredAssignedItems.length === 0" @click="printMyProperties"><i class="bi bi-printer me-1"></i>Print My Properties</button>
+            <button type="button" class="btn btn-outline-primary" :disabled="itemsLoading || filteredAssignedItems.length === 0" @click="downloadMyPropertiesExcel"><i class="bi bi-file-earmark-excel me-1"></i>Download Excel</button>
             <button type="button" class="btn btn-secondary" @click="closeItemsModal">Close</button>
           </div>
 
@@ -730,6 +730,7 @@
 
 <script>
 import { Modal } from 'bootstrap'
+import ExcelJS from 'exceljs'
 import { positionsForRole } from '@/data/positions'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 
@@ -1461,28 +1462,234 @@ export default {
       this.propertyDateTo = ''
     },
 
-    printMyProperties() {
+    async downloadMyPropertiesExcel() {
       if (!this.selectedPersonnel?.id || this.filteredAssignedItems.length === 0) return
-      const person = this.selectedPersonnel
-      const rows = this.filteredAssignedItems.map((item, index) => {
-        const amount = Number(item.cost || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-        const acquired = item.acquisition_date ? new Date(item.acquisition_date + 'T00:00:00').toLocaleDateString('en-PH') : '-'
-        const article = this.escapePrintText(item.article || '-')
-        const description = this.escapePrintText(item.description || '-')
-        return '<tr><td>' + (index + 1) + '</td><td>1</td><td>' + article + '<br>' + description + '</td><td>' + this.escapePrintText(item.property_number || '-') + '</td><td>' + this.escapePrintText(item.model_number || '-') + '</td><td>' + acquired + '</td><td class="amount">' + amount + '</td></tr>'
-      }).join('')
-      const total = this.filteredAssignedItems.reduce((sum, item) => sum + Number(item.cost || 0), 0)
-      const totalText = total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      const rangeText = this.propertyDateFrom || this.propertyDateTo ? (this.propertyDateFrom ? this.formatDate(this.propertyDateFrom) : 'Beginning') + ' to ' + (this.propertyDateTo ? this.formatDate(this.propertyDateTo) : 'Present') : 'All acquisition dates'
-      const printWindow = window.open('', '_blank', 'width=1100,height=800')
-      if (!printWindow) {
-        window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Allow pop-ups to print the properties.' }))
-        return
+
+      try {
+        const person = this.selectedPersonnel
+        const items = this.filteredAssignedItems
+        const workbook = new ExcelJS.Workbook()
+        workbook.creator = 'Nueva Vizcaya State University'
+        workbook.subject = 'Inventory Custodian Slip'
+        workbook.title = 'Inventory Custodian Slip - ' + (person.full_name || 'Personnel')
+        workbook.created = new Date()
+
+        const sheet = workbook.addWorksheet('Inventory Custodian Slip', {
+          pageSetup: {
+            paperSize: 9,
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 1,
+            margins: { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+          }
+        })
+
+        sheet.columns = [
+          { key: 'sn', width: 7 },
+          { key: 'qty', width: 8 },
+          { key: 'description', width: 38 },
+          { key: 'propertyNumber', width: 22 },
+          { key: 'modelNumber', width: 20 },
+          { key: 'dateAcquired', width: 17 },
+          { key: 'amount', width: 18 }
+        ]
+
+        const border = {
+          top: { style: 'thin', color: { argb: 'FF000000' } },
+          left: { style: 'thin', color: { argb: 'FF000000' } },
+          bottom: { style: 'thin', color: { argb: 'FF000000' } },
+          right: { style: 'thin', color: { argb: 'FF000000' } }
+        }
+
+        sheet.mergeCells('A1:G1')
+        sheet.getCell('A1').value = 'Republic of the Philippines'
+        sheet.getCell('A1').alignment = { horizontal: 'center' }
+        sheet.getCell('A1').font = { name: 'Arial', size: 10 }
+
+        sheet.mergeCells('A2:G2')
+        sheet.getCell('A2').value = 'NUEVA VIZCAYA STATE UNIVERSITY'
+        sheet.getCell('A2').alignment = { horizontal: 'center' }
+        sheet.getCell('A2').font = { name: 'Arial', size: 14, bold: true }
+
+        sheet.mergeCells('A3:G3')
+        sheet.getCell('A3').value = '3702 Bambang, Nueva Vizcaya'
+        sheet.getCell('A3').alignment = { horizontal: 'center' }
+        sheet.getCell('A3').font = { name: 'Arial', size: 10 }
+
+        sheet.mergeCells('A5:G5')
+        sheet.getCell('A5').value = 'APPENDIX 71'
+        sheet.getCell('A5').alignment = { horizontal: 'right' }
+        sheet.getCell('A5').font = { name: 'Arial', size: 10, bold: true }
+
+        sheet.mergeCells('A6:G6')
+        sheet.getCell('A6').value = 'INVENTORY CUSTODIAN SLIP'
+        sheet.getCell('A6').alignment = { horizontal: 'center' }
+        sheet.getCell('A6').font = { name: 'Arial', size: 14, bold: true }
+
+        sheet.mergeCells('A8:D8')
+        sheet.getCell('A8').value = 'FUND CLUSTER: ' + (items[0].fund_cluster || '-')
+        sheet.getCell('A8').font = { bold: true, name: 'Arial', size: 10 }
+        sheet.mergeCells('E8:G8')
+        sheet.getCell('E8').value = 'ICS No.: __________________'
+        sheet.getCell('E8').alignment = { horizontal: 'right' }
+        sheet.getCell('E8').font = { bold: true, name: 'Arial', size: 10 }
+
+        const rangeText = this.propertyDateFrom || this.propertyDateTo
+          ? (this.propertyDateFrom ? this.formatDate(this.propertyDateFrom) : 'Beginning') + ' to ' + (this.propertyDateTo ? this.formatDate(this.propertyDateTo) : 'Present')
+          : 'All acquisition dates'
+        sheet.mergeCells('A9:G9')
+        sheet.getCell('A9').value = 'Acquisition Date: ' + rangeText
+        sheet.getCell('A9').font = { name: 'Arial', size: 10 }
+
+        const headerRow = 11
+        const headers = ['SN', 'Qty', 'Article and Description', 'Property Number', 'Model Number', 'Date Acquired', 'Amount']
+        headers.forEach((header, index) => {
+          const cell = sheet.getCell(headerRow, index + 1)
+          cell.value = header
+          cell.font = { name: 'Arial', size: 10, bold: true }
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+          cell.border = border
+        })
+        sheet.getRow(headerRow).height = 30
+
+        let total = 0
+        items.forEach((item, index) => {
+          const rowNumber = headerRow + index + 1
+          const amount = Number(item.cost || 0)
+          total += amount
+          const acquired = item.acquisition_date
+            ? new Date(item.acquisition_date + 'T00:00:00')
+            : null
+          const values = [
+            index + 1,
+            1,
+            [item.article, item.description].filter(Boolean).join(' - ') || '-',
+            item.property_number || '-',
+            item.model_number || '-',
+            acquired,
+            amount
+          ]
+          values.forEach((value, columnIndex) => {
+            const cell = sheet.getCell(rowNumber, columnIndex + 1)
+            cell.value = value
+            cell.font = { name: 'Arial', size: 10 }
+            cell.alignment = {
+              horizontal: columnIndex === 6 ? 'right' : (columnIndex < 2 || columnIndex === 5 ? 'center' : 'left'),
+              vertical: 'middle',
+              wrapText: true
+            }
+            cell.border = border
+          })
+          sheet.getCell(rowNumber, 6).numFmt = 'dd/mm/yyyy'
+          sheet.getCell(rowNumber, 7).numFmt = '₱#,##0.00'
+          sheet.getRow(rowNumber).height = 32
+        })
+
+        const totalRow = headerRow + items.length + 1
+        sheet.mergeCells(totalRow, 1, totalRow, 6)
+        sheet.getCell(totalRow, 1).value = 'TOTAL'
+        sheet.getCell(totalRow, 1).alignment = { horizontal: 'right', vertical: 'middle' }
+        sheet.getCell(totalRow, 1).font = { name: 'Arial', size: 10, bold: true }
+        sheet.getCell(totalRow, 7).value = total
+        sheet.getCell(totalRow, 7).numFmt = '₱#,##0.00'
+        sheet.getCell(totalRow, 7).alignment = { horizontal: 'right' }
+        sheet.getCell(totalRow, 7).font = { name: 'Arial', size: 10, bold: true }
+        for (let column = 1; column <= 7; column++) {
+          sheet.getCell(totalRow, column).border = border
+        }
+
+        const nothingRow = totalRow + 2
+        sheet.mergeCells(nothingRow, 1, nothingRow, 7)
+        sheet.getCell(nothingRow, 1).value = 'NOTHING FOLLOWS'
+        sheet.getCell(nothingRow, 1).alignment = { horizontal: 'center' }
+        sheet.getCell(nothingRow, 1).font = { name: 'Arial', size: 10, bold: true }
+
+        const detailsRow = nothingRow + 2
+        sheet.mergeCells(detailsRow, 1, detailsRow, 7)
+        sheet.getCell(detailsRow, 1).value = 'UNIT/OFFICE: ' + (person.offices?.office_name || '-')
+        sheet.getCell(detailsRow, 1).font = { name: 'Arial', size: 10 }
+
+        sheet.mergeCells(detailsRow + 1, 1, detailsRow + 1, 7)
+        sheet.getCell(detailsRow + 1, 1).value = 'PO NO.: -     UACS: -     BUR NO.: -     IAR NO.: -'
+        sheet.getCell(detailsRow + 1, 1).font = { name: 'Arial', size: 10 }
+
+        sheet.mergeCells(detailsRow + 2, 1, detailsRow + 2, 7)
+        sheet.getCell(detailsRow + 2, 1).value = 'PURPOSE: -'
+        sheet.getCell(detailsRow + 2, 1).font = { name: 'Arial', size: 10 }
+
+        const signatureRow = detailsRow + 5
+        sheet.mergeCells(signatureRow, 1, signatureRow, 3)
+        sheet.mergeCells(signatureRow, 5, signatureRow, 7)
+        sheet.getCell(signatureRow, 1).value = (person.full_name || '-').toUpperCase()
+        sheet.getCell(signatureRow, 5).value = '____________________________'
+        sheet.getCell(signatureRow, 1).alignment = { horizontal: 'center' }
+        sheet.getCell(signatureRow, 5).alignment = { horizontal: 'center' }
+        sheet.getCell(signatureRow, 1).font = { name: 'Arial', size: 10, bold: true }
+        sheet.getCell(signatureRow, 5).font = { name: 'Arial', size: 10, bold: true }
+
+        sheet.mergeCells(signatureRow + 1, 1, signatureRow + 1, 3)
+        sheet.mergeCells(signatureRow + 1, 5, signatureRow + 1, 7)
+        sheet.getCell(signatureRow + 1, 1).value = person.job_title || person.role || '-'
+        sheet.getCell(signatureRow + 1, 5).value = 'Administrative Officer V'
+        sheet.getCell(signatureRow + 1, 1).alignment = { horizontal: 'center' }
+        sheet.getCell(signatureRow + 1, 5).alignment = { horizontal: 'center' }
+        sheet.getCell(signatureRow + 1, 1).font = { name: 'Arial', size: 10 }
+        sheet.getCell(signatureRow + 1, 5).font = { name: 'Arial', size: 10 }
+
+        sheet.mergeCells(signatureRow + 2, 1, signatureRow + 2, 3)
+        sheet.mergeCells(signatureRow + 2, 5, signatureRow + 2, 7)
+        sheet.getCell(signatureRow + 2, 1).value = 'RECEIVED BY\nSignature over Printed Name'
+        sheet.getCell(signatureRow + 2, 5).value = 'RECEIVED FROM\nSignature over Printed Name'
+        sheet.getCell(signatureRow + 2, 1).alignment = { horizontal: 'center', wrapText: true }
+        sheet.getCell(signatureRow + 2, 5).alignment = { horizontal: 'center', wrapText: true }
+        sheet.getCell(signatureRow + 2, 1).font = { name: 'Arial', size: 10 }
+        sheet.getCell(signatureRow + 2, 5).font = { name: 'Arial', size: 10 }
+        sheet.getRow(signatureRow + 2).height = 30
+
+        sheet.mergeCells(signatureRow + 3, 1, signatureRow + 3, 3)
+        sheet.mergeCells(signatureRow + 3, 5, signatureRow + 3, 7)
+        sheet.getCell(signatureRow + 3, 1).value = new Date()
+        sheet.getCell(signatureRow + 3, 1).numFmt = 'dd/mm/yyyy'
+        sheet.getCell(signatureRow + 3, 5).value = '____________________'
+        sheet.getCell(signatureRow + 3, 1).alignment = { horizontal: 'center' }
+        sheet.getCell(signatureRow + 3, 5).alignment = { horizontal: 'center' }
+        sheet.getCell(signatureRow + 3, 1).font = { name: 'Arial', size: 10 }
+        sheet.getCell(signatureRow + 3, 5).font = { name: 'Arial', size: 10 }
+
+        sheet.eachRow(row => {
+          row.eachCell(cell => {
+            if (!cell.font || !cell.font.name) {
+              cell.font = { name: 'Arial', size: 10 }
+            }
+          })
+        })
+        sheet.views = [{ state: 'normal', showGridLines: false }]
+        sheet.pageSetup.printArea = 'A1:G' + (signatureRow + 3)
+
+        const buffer = await workbook.xlsx.writeBuffer()
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        const safeName = String(person.full_name || 'Personnel').replace(/[^a-z0-9_-]+/gi, '_')
+        link.href = url
+        link.download = 'Inventory_Custodian_Slip_' + safeName + '.xlsx'
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        URL.revokeObjectURL(url)
+
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: 'Inventory Custodian Slip downloaded as Excel.'
+        }))
+      } catch (error) {
+        console.error('Excel export failed:', error)
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: 'Failed to download the Excel file: ' + error.message
+        }))
       }
-      printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>My Properties</title><style>@page{size:landscape;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px}.heading{text-align:center;line-height:1.35}.heading h3{font-size:14px;margin:2px 0}.heading p{margin:1px}.appendix{text-align:right;margin-top:16px;font-weight:bold}.doc-title{text-align:center;font-weight:bold;font-size:15px;margin:5px 0 12px}.meta{display:flex;justify-content:space-between;margin:8px 0 12px;font-weight:bold}table{width:100%;border-collapse:collapse}th,td{border:1px solid #222;padding:6px 5px;text-align:left;vertical-align:top}th{text-align:center}.amount{text-align:right;white-space:nowrap}.total td{font-weight:bold}.nothing{text-align:center;font-weight:bold;margin:8px 0}.details{margin-top:12px;line-height:1.8}.signatures{display:flex;justify-content:space-between;gap:50px;margin-top:55px}.signature{width:42%;text-align:center}.signature .name{font-weight:bold;text-transform:uppercase}.signature .line{border-top:1px solid #111;padding-top:5px}.signature .date{margin-top:14px}</style></head><body><div class="heading"><p>Republic of the Philippines</p><h3>NUEVA VIZCAYA STATE UNIVERSITY</h3><p>3702 Bambang, Nueva Vizcaya</p></div><div class="appendix">APPENDIX 71</div><div class="doc-title">INVENTORY CUSTODIAN SLIP</div><div class="meta"><span>FUND CLUSTER: ' + this.escapePrintText(this.filteredAssignedItems[0]?.fund_cluster || '-') + '</span><span>ICS No.: __________________</span></div><p>Acquisition Date: ' + this.escapePrintText(rangeText) + '</p><table><thead><tr><th>SN</th><th>Qty</th><th>Article and Description</th><th>Property Number</th><th>Model Number</th><th>Date Acquired</th><th>Amount</th></tr></thead><tbody>' + rows + '<tr class="total"><td colspan="6">Total</td><td class="amount">' + totalText + '</td></tr></tbody></table><div class="nothing">NOTHING FOLLOWS</div><div class="details">UNIT/OFFICE: ' + this.escapePrintText(person.offices?.office_name || '-') + '<br>PO NO.: - &nbsp;&nbsp; UACS: - &nbsp;&nbsp; BUR NO.: - &nbsp;&nbsp; IAR NO.: -<br>PURPOSE: -</div><div class="signatures"><div class="signature"><div class="name">' + this.escapePrintText(person.full_name || '-') + '</div><div>' + this.escapePrintText(person.job_title || person.role || '-') + '</div><div class="line">RECEIVED BY<br>Signature over Printed Name</div><div class="date">' + new Date().toLocaleDateString('en-PH') + '</div></div><div class="signature"><div class="name">-</div><div>Administrative Officer V</div><div class="line">RECEIVED FROM<br>Signature over Printed Name</div><div class="date">____________________</div></div></div></body></html>')
-      printWindow.document.close()
-      printWindow.focus()
-      printWindow.onload = () => printWindow.print()
     },
 
     escapePrintText(value) {
