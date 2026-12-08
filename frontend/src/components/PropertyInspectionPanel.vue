@@ -148,24 +148,78 @@ export default {
       } finally { this.saving = false }
     },
     printReport(group) {
-      const rows = this.records.filter(row => this.classify(row.items) === group)
-      const escape = value => String(value ?? '').replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]))
       const isPpe = group === 'PPE'
-      const headers = isPpe
-        ? ['Item No.', 'Inventory Item', 'Description', 'Property No.', 'Date Acquired', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Depreciation', 'Book Value', 'Appraised Value', 'Remarks']
-        : ['Item No.', 'Inventory Item', 'Description', 'Property No.', 'Date Acquired', 'Qty', 'Unit Cost', 'Total Cost', 'Remarks']
-      const body = rows.map((row, index) => {
+      const rows = this.records.filter(row => this.classify(row.items) === group)
+      const escape = value => String(value == null ? '' : value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]))
+      const moneyValue = value => value == null || value === '' ? '' : Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      const dateValue = value => {
+        if (!value) return ''
+        const date = new Date(value + (String(value).length === 10 ? 'T00:00:00' : ''))
+        return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-PH')
+      }
+      const fundClusters = [...new Set(rows.map(row => row.items?.fund_cluster).filter(Boolean))]
+      const fundCluster = fundClusters.length === 1 ? fundClusters[0] : ''
+      const body = rows.map(row => {
         const item = row.items || {}
         const qty = Number(item.quantity || 1)
-        const cells = [index + 1, item.article || '', item.description || '', item.property_number || '', item.acquisition_date || '', qty, Number(item.cost || 0).toFixed(2), (Number(item.cost || 0) * qty).toFixed(2)]
-        if (isPpe) cells.push('', '', '')
-        cells.push([row.disposal_method, row.other_details, row.remarks].filter(Boolean).join(' — '))
-        return '<tr>' + cells.map(value => '<td>' + escape(value) + '</td>').join('') + '</tr>'
+        const unitCost = Number(item.cost || 0)
+        const totalCost = unitCost * qty
+        const disposal = row.disposal_method || ''
+        const cells = [
+          dateValue(item.acquisition_date),
+          (item.article || '') + (item.description ? ' — ' + item.description : ''),
+          item.property_number || '',
+          qty || '',
+          moneyValue(unitCost),
+          moneyValue(totalCost),
+          isPpe ? moneyValue(item.accumulated_depreciation) : null,
+          moneyValue(item.accumulated_impairment_losses),
+          moneyValue(item.carrying_amount),
+          row.remarks || ''
+        ]
+        const disposalCells = [
+          disposal === 'Sale' ? moneyValue(row.disposal_amount) : '',
+          disposal === 'Transfer to Another Agency' ? (row.other_details || 'X') : '',
+          disposal === 'Destruction' ? 'X' : '',
+          disposal === 'Others' ? (row.other_details || 'X') : '',
+          disposal ? moneyValue(totalCost) : '',
+          moneyValue(row.appraised_value),
+          row.or_number || '',
+          moneyValue(row.sale_amount)
+        ]
+        const finalCells = cells.filter(value => value !== null).concat(disposalCells)
+        return '<tr>' + finalCells.map((value, index) => {
+          const yellow = index < (isPpe ? 10 : 9) ? ' class="inventory-cell"' : ''
+          return '<td' + yellow + '>' + escape(value) + '</td>'
+        }).join('') + '</tr>'
       }).join('')
+      const inventoryHeaders = isPpe
+        ? ['Date Acquired', 'Particular / Articles', 'Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Depreciation', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks']
+        : ['Date Acquired', 'Particular / Articles', 'Semi-expendable Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks']
+      const disposalHeaders = ['Sale', 'Transfer', 'Destruction', 'Others (Specify)', 'Total', 'Appraised Value', 'OR No.', 'Amount']
+      const colCount = isPpe ? 18 : 17
+      const title = isPpe
+        ? 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE PROPERTY, PLANT, AND EQUIPMENT'
+        : 'INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE SEMI-EXPENDABLE PROPERTY'
       const win = window.open('', '_blank')
       if (!win) return
-      const title = isPpe ? 'PROPERTY, PLANT AND EQUIPMENT' : 'SEMI-EXPENDABLE PROPERTY'
-      win.document.write('<!doctype html><html><head><title>IIRUP - ' + title + '</title><style>@page{size:landscape;margin:12mm}body{font-family:Arial,sans-serif;padding:12px;color:#111}h2,h3,p{text-align:center;margin:4px}.meta{display:flex;justify-content:space-between;margin:18px 0 8px;font-size:11px}.table-wrap{width:100%;overflow:visible}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:9px}th,td{border:1px solid #333;padding:5px;text-align:center;vertical-align:middle}th{font-weight:bold}td:nth-child(2),td:nth-child(3),td:last-child{text-align:left}.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:55px;font-size:11px}.signatures div{text-align:center;border-top:1px solid #222;padding-top:5px}.note{font-size:10px;margin-top:18px}@media print{body{padding:0}}</style></head><body><h3>REPUBLIC OF THE PHILIPPINES</h3><h2>NUEVA VIZCAYA STATE UNIVERSITY</h2><h3>INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE ' + title + '</h3><div class="meta"><span>Entity Name: Nueva Vizcaya State University</span><span>Fund Cluster: __________________</span><span>As of: ' + new Date().toLocaleDateString() + '</span></div><div class="meta"><span>Department/Office: ______________________________</span><span>Sheet No.: __________</span></div><div class="table-wrap"><table><thead><tr>' + headers.map(header => '<th>' + escape(header) + '</th>').join('') + '</tr></thead><tbody>' + (body || '<tr><td colspan="' + headers.length + '">No records</td></tr>') + '</tbody></table></div><p class="note">Disposal decisions are recorded in the inspection and disposal register. Blank accounting valuation fields must be completed by the authorized property/accounting personnel.</p><div class="signatures"><div>Prepared by<br><br>____________________________<br>Property Officer</div><div>Inspected by<br><br>____________________________<br>Inspection Committee</div><div>Approved by<br><br>____________________________<br>Authorized Official</div></div><script>window.onload=()=>window.print()<\\/script></body></html>')
+      const inventoryHeaderHtml = inventoryHeaders.map((header, index) => '<th rowspan="2">' + escape(header) + '</th>').join('')
+      const firstRow = '<tr><th colspan="' + inventoryHeaders.length + '">INVENTORY</th><th colspan="8">INSPECTION and DISPOSAL</th></tr>'
+      const secondRow = '<tr>' + inventoryHeaderHtml + '<th colspan="5">DISPOSAL</th><th rowspan="1">Appraised Value</th><th colspan="2">RECORD OF SALES</th></tr>'
+      const thirdRow = '<tr>' + inventoryHeaders.map((header, index) => '<th>' + (index + 1) + '</th>').join('') + disposalHeaders.map((header, index) => '<th>' + (index + inventoryHeaders.length + 1) + '</th>').join('') + '</tr>'
+      const blankRows = rows.length ? '' : '<tr>' + Array.from({ length: colCount }, () => '<td class="inventory-cell">&nbsp;</td>').join('') + '</tr>'
+      const printedRows = body || blankRows
+      const dateText = new Date().toLocaleDateString('en-PH')
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + escape(title) + '</title><style>@page{size:landscape;margin:8mm}*{box-sizing:border-box}body{font-family:"Times New Roman",serif;color:#000;margin:0;font-size:8px}h1{font-size:12px;text-align:center;margin:0 0 4px;font-weight:bold}.asof{text-align:center;margin:0 0 7px}.topline{display:flex;justify-content:space-between;border-top:5px solid #d9b52b;border-bottom:5px solid #d9b52b;padding:3px 2px;margin-bottom:4px;font-size:8px}.officer{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;text-align:center;margin:4px 0 12px}.officer div{border-bottom:1px solid #111;height:13px}.officer small{display:block;font-style:italic;font-size:8px;margin-top:2px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7px}th,td{border:1px solid #111;text-align:center;vertical-align:middle;padding:3px 2px;overflow-wrap:anywhere}thead th{font-weight:normal}thead tr:first-child th{font-weight:bold;font-size:8px;height:18px}thead tr:nth-child(2) th{height:32px}thead tr:nth-child(3) th{height:15px}.inventory-cell{background:#e7c43b}.data-row td{height:20px}.footer{display:grid;grid-template-columns:2fr 1.15fr 1.15fr;border:1px solid #111;border-top:0;min-height:145px}.request{border-right:1px solid #111;display:flex;flex-direction:column}.request-text{text-align:center;padding:25px 12px 16px;flex:1}.request-sign{background:#e7c43b;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 8px;text-align:center;min-height:72px}.request-sign .line{border-bottom:1px solid #111;width:40%;height:18px;margin:0 auto 4px}.designation{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:8px 4px}.cert{padding:10px 7px;display:flex;flex-direction:column;justify-content:space-between;line-height:1.25}.cert:not(:last-child){border-right:1px solid #111}.cert p{margin:0;text-align:left}.sigline{border-bottom:1px solid #111;width:65%;height:20px;margin:14px 0 3px}.siglabel{text-align:left}.witness .sigline{margin-top:42px}.annex{text-align:right;font-weight:bold;margin-bottom:3px}.no-data{text-align:center;height:22px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>' +
+        (!isPpe ? '<div class="annex">Annex A.10</div>' : '') +
+        '<h1>' + escape(title) + '</h1><div class="asof">As of ____________________</div>' +
+        '<div class="topline"><span>Entity Name: NUEVA VIZCAYA STATE UNIVERSITY</span><span>Fund Cluster: ' + escape(fundCluster) + '</span></div>' +
+        '<div class="officer"><div><small>(Name of Accountable Officer)</small></div><div><small>(Designation)</small></div><div><small>(Station)</small></div></div>' +
+        '<table><thead>' + firstRow + secondRow + thirdRow + '</thead><tbody>' + printedRows + '</tbody></table>' +
+        '<div class="footer"><div class="request"><div class="request-text">I HEREBY request inspection and disposition, pursuant to Section 79 of PD 1445, of the property enumerated above.</div><div class="request-sign"><div>Requested by:<div class="line"></div>(Signature over Printed Name of Accountable Officer)</div><div>Approved by:<div class="line"></div>(Signature over Printed Name of Authorized Official)</div></div><div class="designation"><div>(Designation of Accountable Officer)</div><div>(Designation of Authorized Official)</div></div></div>' +
+        '<div class="cert"><p>I CERTIFY that I have inspected each and every article enumerated in this report, and that the disposition made thereof was, in my judgment, the best for the public interest.</p><div><div class="sigline"></div><div class="siglabel">(Signature over Printed Name of Inspection Officer)</div></div></div>' +
+        '<div class="cert witness"><p>I CERTIFY that I have witnessed the disposition of the articles enumerated on this report this ____ day of ____________.</p><div><div class="sigline"></div><div class="siglabel">(Signature over Printed Name of Witness)</div></div></div></div>' +
+        '<script>window.onload=function(){window.print()}<\\/script></body></html>')
       win.document.close()
     }
   }
