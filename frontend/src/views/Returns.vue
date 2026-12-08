@@ -1614,8 +1614,8 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 }
 
 .property-inspection-modal-dialog {
-  width: calc(100vw - 3rem);
-  max-width: 1500px;
+  width: 90vw;
+  max-width: 90vw;
   margin: 1.5rem auto;
 }
 
@@ -1637,6 +1637,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}
 @media (max-width: 575.98px) {
   .property-inspection-modal-dialog {
     width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
     margin: .5rem auto;
   }
 
