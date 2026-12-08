@@ -64,25 +64,39 @@ router.get('/available', async (req, res) => {
   }
 })
 
-// Add an existing inventory record directly; no duplicate item or return record is created.
+// Add one or more existing returned unserviceable inventory records; no duplicate items or returns are created.
 router.post('/', async (req, res) => {
   try {
-    const { item_id } = req.body
-    if (!item_id) return res.status(400).json({ error: 'Select an inventory property.' })
+    const requestedIds = Array.isArray(req.body.item_ids)
+      ? req.body.item_ids
+      : req.body.item_id ? [req.body.item_id] : []
+    const itemIds = [...new Set(requestedIds.map(id => String(id).trim()).filter(Boolean))]
+    if (!itemIds.length) return res.status(400).json({ error: 'Select at least one inventory property.' })
 
-    const { data: item, error: itemError } = await supabase.from('items')
+    const { data: items, error: itemError } = await supabase.from('items')
       .select('id, condition, status')
-      .eq('id', item_id).single()
-    if (itemError || !item) return res.status(404).json({ error: 'Inventory property not found.' })
-    if (item.condition !== 'Unserviceable') return res.status(400).json({ error: 'Only unserviceable properties can be added for inspection and disposal.' })
+      .in('id', itemIds)
+    if (itemError) return res.status(500).json({ error: itemError.message })
+    if ((items || []).length !== itemIds.length) return res.status(404).json({ error: 'One or more selected inventory properties could not be found.' })
+    const notUnserviceable = (items || []).filter(item => item.condition !== 'Unserviceable')
+    if (notUnserviceable.length) return res.status(400).json({ error: 'Only returned properties marked Unserviceable can be added to inspection and disposal.' })
+
+    const { data: queued, error: queueError } = await supabase.from('property_inspections')
+      .select('item_id').in('item_id', itemIds)
+    if (queueError) return res.status(500).json({ error: queueError.message })
+    const queuedIds = new Set((queued || []).map(row => String(row.item_id)))
+    const newIds = itemIds.filter(id => !queuedIds.has(id))
+    if (!newIds.length) return res.status(409).json({ error: 'All selected properties are already in the inspection list.' })
 
     const { data, error } = await supabase.from('property_inspections')
-      .insert({ item_id, source: 'Administrator', status: 'For Inspection' })
-      .select().single()
-    if (error) return res.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'This property is already in the inspection list.' : error.message })
+      .insert(newIds.map(item_id => ({ item_id, source: 'Administrator', status: 'For Inspection' })))
+      .select()
+    if (error) return res.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'One or more properties were already added to the inspection list. Refresh and try again.' : error.message })
 
-    await createAuditLog('Created', item_id, null, JSON.stringify(data), 'Added existing inventory property to inspection and disposal list', req.profile?.id)
-    res.status(201).json(data)
+    for (const row of data || []) {
+      await createAuditLog('Created', row.item_id, null, JSON.stringify(row), 'Added existing inventory property to inspection and disposal list', req.profile?.id)
+    }
+    res.status(201).json({ added: (data || []).length, records: data || [], skipped: itemIds.length - newIds.length })
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
