@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "NVSU Property Inventory",
+  "short_name": "NVSU Property",
+  "description": "NVSU Property Management System",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#1b5e20",
+  "icons": [
+    {
+      "src": "/nvsu-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
