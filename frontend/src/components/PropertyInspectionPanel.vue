@@ -89,7 +89,13 @@ export default {
       saving: false
     }
   },
-  mounted() { this.load() },
+  mounted() {
+    this.load()
+    window.addEventListener('returns-updated', this.load)
+  },
+  beforeUnmount() {
+    window.removeEventListener('returns-updated', this.load)
+  },
   methods: {
     async load() {
       this.loading = true
