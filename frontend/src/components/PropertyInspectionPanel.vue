@@ -131,8 +131,8 @@
           <div class="card-body">
             <div class="row g-3">
               <div class="col-md-6"><label class="form-label">Inspection Date</label><input v-model="form.inspection_date" type="date" class="form-control"></div>
-              <div class="col-md-6"><label class="form-label">Status</label><input class="form-control" :value="form.disposal_method ? 'Disposed' : 'For Inspection'" readonly><div class="form-text">Status updates automatically when a disposal method is selected.</div></div>
               <div class="col-md-6"><label class="form-label">Disposal Method</label><select v-model="form.disposal_method" class="form-select"><option value="">Select method</option><option>Sale</option><option>Transfer to Another Agency</option><option>Destruction</option><option>Others</option></select></div>
+              <div class="col-md-6"><label class="form-label">Status</label><input class="form-control" :value="form.disposal_method ? 'Disposed' : 'For Inspection'" readonly><div class="form-text">Status updates automatically when a disposal method is selected.</div></div>
               <div class="col-md-6"><label class="form-label">{{ form.disposal_method === 'Transfer to Another Agency' ? 'Receiving Agency / Entity' : 'Details (if applicable)' }}</label><input v-model.trim="form.other_details" class="form-control" maxlength="500" :placeholder="form.disposal_method === 'Transfer to Another Agency' ? 'Enter receiving agency/entity' : 'Specify details'"></div>
               <div class="col-md-6"><label class="form-label">Disposal Date</label><input v-model="form.disposal_date" type="date" class="form-control" :disabled="!form.disposal_method" :required="!!form.disposal_method"></div>
               <div class="col-12"><label class="form-label">Remarks</label><textarea v-model.trim="form.remarks" class="form-control" rows="2"></textarea></div>
