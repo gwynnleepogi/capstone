@@ -41,7 +41,7 @@
       aria-labelledby="propertyInspectionModalLabel"
       aria-hidden="true"
     >
-      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable property-inspection-modal-dialog">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable property-inspection-modal-dialog" style="width: 90vw !important; max-width: 90vw !important; min-width: 90vw; margin: 1.5rem auto !important;">
         <div class="modal-content">
           <div class="modal-header">
             <div>
