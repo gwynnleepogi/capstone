@@ -2329,7 +2329,9 @@ h1 {
   font: inherit;
   font-weight: 600;
   text-align: left;
-  white-space: normal;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
   cursor: pointer;
 }
 
@@ -2359,6 +2361,16 @@ h1 {
 .table td {
   white-space: nowrap;
   vertical-align: middle;
+}
+
+.property-table {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.property-table thead th {
+  white-space: nowrap;
 }
 
 .property-table .cost-column {
