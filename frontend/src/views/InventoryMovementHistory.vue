@@ -2055,48 +2055,67 @@ export default {
 }
 
 .table-container {
-  overflow-x: auto;
+  width: 100%;
+  overflow-x: hidden;
   padding: 0 24px 24px;
 }
 
-table {
+.table-container table {
   width: 100%;
-  min-width: 1100px;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12px;
   text-align: left;
-  table-layout: auto;
 }
 
-th,
-td {
-  padding: 13px 12px;
+.table-container th,
+.table-container td {
+  padding: 10px 8px;
   border-bottom: 1px solid #e9e7de;
-  white-space: nowrap !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
   vertical-align: middle;
 }
 
-th {
+.table-container th {
   background: #2f5d3a;
   color: #ffffff;
   font-weight: 600;
 }
 
-.table thead th:nth-child(4),
-.table tbody td:nth-child(4) {
-  width: 140px;
-  min-width: 140px;
-  text-align: center;
-  white-space: nowrap;
+/* Keep the description readable without forcing the whole table wider. */
+.table-container th:nth-child(1),
+.table-container td:nth-child(1) { width: 13%; }
+
+.table-container th:nth-child(2),
+.table-container td:nth-child(2) { width: 10%; }
+
+.table-container th:nth-child(3),
+.table-container td:nth-child(3) {
+  width: 22%;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
-.table thead th:nth-child(5),
-.table tbody td:nth-child(5) {
-  width: 110px;
-  min-width: 110px;
-  text-align: center;
-  white-space: nowrap;
+.table-container th:nth-child(4),
+.table-container td:nth-child(4) { width: 14%; }
+
+.table-container th:nth-child(5),
+.table-container td:nth-child(5) { width: 15%; }
+
+.table-container th:nth-child(6),
+.table-container td:nth-child(6) {
+  width: 9%;
+  white-space: nowrap !important;
+  text-align: right;
 }
+
+.table-container th:nth-child(7),
+.table-container td:nth-child(7) { width: 9%; }
+
+.table-container th:nth-child(8),
+.table-container td:nth-child(8) { width: 8%; }
 
 .movement-cell,
 .quantity-cell {
