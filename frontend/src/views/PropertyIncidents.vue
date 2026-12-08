@@ -87,10 +87,34 @@
       </section>
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
-    <div class="card"><div class="card-header fw-semibold">{{ isAdmin ? 'Submitted Reports' : 'My Submitted Reports' }}</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Report No.</th><th>Property No.</th><th>Incident</th><th>Date</th><th>Reported By</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody><tr v-for="r in reports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary" @click="openDetailsModal(r)">Details</button></td></tr><tr v-if="!reports.length"><td colspan="7" class="text-center text-muted py-4">No incident reports found.</td></tr></tbody>
-    </table></div></div>
+    <div class="card">
+      <div class="card-header fw-semibold">{{ isAdmin ? 'Submitted Reports' : 'My Submitted Reports' }}</div>
+      <div class="card-body border-bottom">
+        <div class="row g-2">
+          <div class="col-lg-6">
+            <input v-model.trim="reportSearch" type="search" class="form-control" placeholder="Search report no., property no., or reported by...">
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <select v-model="incidentFilter" class="form-select" aria-label="Filter by incident">
+              <option value="">All Incidents</option><option>Lost</option><option>Stolen</option><option>Damaged</option><option>Destroyed</option>
+            </select>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <select v-model="statusFilter" class="form-select" aria-label="Filter by status">
+              <option value="">All Statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option>
+            </select>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+          <small class="text-secondary">Showing {{ filteredReports.length }} of {{ reports.length }} reports</small>
+          <button v-if="reportSearch || incidentFilter || statusFilter" type="button" class="btn btn-sm btn-outline-secondary" @click="clearReportFilters">Clear Filters</button>
+        </div>
+      </div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Report No.</th><th>Property No.</th><th>Incident</th><th>Date</th><th>Reported By</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody><tr v-for="r in filteredReports" :key="r.id"><td>{{ r.report_number }}</td><td>{{ r.item?.property_number || '-' }}</td><td>{{ r.incident_type }}</td><td>{{ fmtDate(r.incident_date) }}</td><td>{{ r.reporter?.full_name || '-' }}</td><td><span class="badge" :class="r.report_status === 'Approved' ? 'bg-success' : r.report_status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'">{{ r.report_status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary" @click="openDetailsModal(r)">Details</button></td></tr><tr v-if="!filteredReports.length"><td colspan="7" class="text-center text-muted py-4">No matching incident reports found.</td></tr></tbody>
+      </table></div>
+    </div>
     <section v-if="printing" class="print-form">
       <h2>REPORT OF LOST, STOLEN, DAMAGED OR DESTROYED SEMI-EXPENDABLE</h2>
       <div class="report-meta">
@@ -158,9 +182,18 @@ import SearchableSelect from '@/components/SearchableSelect.vue'
 export default {
   name: 'PropertyIncidents',
   components: { SearchableSelect },
-  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], receipts: [], reports: [], saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showDetailsModal: false, selectedReport: null, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
+  data() { return { role: JSON.parse(localStorage.getItem('user') || 'null')?.role || '', myProperties: [], inventoryItems: [], receipts: [], reports: [], reportSearch: '', incidentFilter: '', statusFilter: '', saving: false, error: '', message: '', messageClass: 'alert-success', printing: null, showIncidentModal: false, showDetailsModal: false, selectedReport: null, showRecoveryModal: false, selectedRecovery: null, recoverySaving: false, recoveryError: '', recoveryForm: { condition: 'Serviceable', recovery_date: new Date().toISOString().slice(0,10), remarks: '' }, form: { item_id: '', incident_type: '', incident_date: new Date().toISOString().slice(0,10), police_notified: false, police_station: '', police_date: '', circumstances: '' } } },
   computed: {
     isAdmin() { return this.role === 'Administrator' },
+    filteredReports() {
+      const search = this.reportSearch.toLowerCase()
+      return this.reports.filter(report => {
+        const searchableText = [report.report_number, report.item?.property_number, report.incident_type, report.reporter?.full_name].join(' ').toLowerCase()
+        return (!search || searchableText.includes(search))
+          && (!this.incidentFilter || report.incident_type === this.incidentFilter)
+          && (!this.statusFilter || report.report_status === this.statusFilter)
+      })
+    },
     propertyOptions() {
       const properties = this.isAdmin ? this.inventoryItems : this.myProperties
       const activeReceiptIds = new Set(this.receipts.filter(receipt => receipt.status === 'Issued').map(receipt => String(receipt.item_id)))
@@ -183,6 +216,7 @@ export default {
   },
   mounted() { this.loadPage() },
   methods: {
+    clearReportFilters() { this.reportSearch = ''; this.incidentFilter = ''; this.statusFilter = '' },
     openIncidentModal() { this.message = ''; this.showIncidentModal = true },
     openDetailsModal(report) { this.selectedReport = report; this.showDetailsModal = true },
     closeDetailsModal() { this.showDetailsModal = false; this.selectedReport = null },
