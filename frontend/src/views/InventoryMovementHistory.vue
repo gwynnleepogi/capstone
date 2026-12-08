@@ -69,7 +69,6 @@
               <th>Article</th>
               <th>Description</th>
               <th>Accountable Employee</th>
-              <th>Office</th>
               <th>Cost</th>
               <th>Condition</th>
               <th>Status</th>
@@ -81,13 +80,12 @@
               <td>{{ item.article || 'N/A' }}</td>
               <td>{{ item.description || 'N/A' }}</td>
               <td>{{ item.accountable_employee || 'N/A' }}</td>
-              <td>{{ item.office_name || 'N/A' }}</td>
               <td>{{ formatMoney(item.cost) }}</td>
               <td>{{ item.condition || 'N/A' }}</td>
               <td>{{ item.status || 'N/A' }}</td>
             </tr>
             <tr v-if="filteredInventoryItems.length === 0">
-              <td colspan="8" class="empty-message">
+              <td colspan="7" class="empty-message">
                 No inventory records found.
               </td>
             </tr>
@@ -2087,36 +2085,33 @@ export default {
 
 /* Keep the description readable without forcing the whole table wider. */
 .table-container th:nth-child(1),
-.table-container td:nth-child(1) { width: 13%; }
+.table-container td:nth-child(1) { width: 15%; }
 
 .table-container th:nth-child(2),
-.table-container td:nth-child(2) { width: 10%; }
+.table-container td:nth-child(2) { width: 12%; }
 
 .table-container th:nth-child(3),
 .table-container td:nth-child(3) {
-  width: 22%;
+  width: 27%;
   overflow-wrap: break-word;
   word-break: normal;
 }
 
 .table-container th:nth-child(4),
-.table-container td:nth-child(4) { width: 14%; }
+.table-container td:nth-child(4) { width: 18%; }
 
 .table-container th:nth-child(5),
-.table-container td:nth-child(5) { width: 15%; }
-
-.table-container th:nth-child(6),
-.table-container td:nth-child(6) {
-  width: 9%;
+.table-container td:nth-child(5) {
+  width: 10%;
   white-space: nowrap !important;
   text-align: right;
 }
 
-.table-container th:nth-child(7),
-.table-container td:nth-child(7) { width: 9%; }
+.table-container th:nth-child(6),
+.table-container td:nth-child(6) { width: 10%; }
 
-.table-container th:nth-child(8),
-.table-container td:nth-child(8) { width: 8%; }
+.table-container th:nth-child(7),
+.table-container td:nth-child(7) { width: 8%; }
 
 .movement-cell,
 .quantity-cell {
