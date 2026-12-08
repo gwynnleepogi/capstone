@@ -306,7 +306,11 @@
           </div>
 
           <div class="modal-body">
-
+            <div class="row g-2 align-items-end mb-3 no-print">
+              <div class="col-12 col-md-4"><label class="form-label mb-1">Acquired From</label><input v-model="propertyDateFrom" type="date" class="form-control"></div>
+              <div class="col-12 col-md-4"><label class="form-label mb-1">Acquired To</label><input v-model="propertyDateTo" type="date" class="form-control"></div>
+              <div class="col-12 col-md-4"><button type="button" class="btn btn-outline-secondary w-100" @click="clearPropertyDateFilter">Clear Date Filter</button></div>
+            </div>
             <div
               v-if="itemsLoading"
               class="text-center py-4"
@@ -319,13 +323,13 @@
             </div>
 
             <div
-              v-else-if="assignedItems.length === 0"
+              v-else-if="filteredAssignedItems.length === 0"
               class="text-center py-4"
             >
               <i class="bi bi-box-seam fs-1 text-muted"></i>
 
               <p class="mt-2 text-muted">
-                No assigned properties found for this personnel.
+                No assigned properties found for this personnel in the selected date range.
               </p>
             </div>
 
@@ -350,7 +354,7 @@
 
                 <tbody>
                   <tr
-                    v-for="item in assignedItems"
+                    v-for="item in filteredAssignedItems"
                     :key="item.id"
                   >
                     <td class="text-nowrap">
@@ -391,14 +395,9 @@
 
           </div>
 
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              @click="closeItemsModal"
-            >
-              Close
-            </button>
+          <div class="modal-footer no-print">
+            <button type="button" class="btn btn-outline-primary" :disabled="itemsLoading || filteredAssignedItems.length === 0" @click="printMyProperties"><i class="bi bi-printer me-1"></i>Print My Properties</button>
+            <button type="button" class="btn btn-secondary" @click="closeItemsModal">Close</button>
           </div>
 
         </div>
@@ -772,6 +771,8 @@ export default {
       selectedPersonnel: {},
       assignedItems: [],
       itemsLoading: false,
+      propertyDateFrom: '',
+      propertyDateTo: '',
       personnelSaving: false,
       showAdminTransferModal: false,
       eligibleAdminAccounts: [],
@@ -808,6 +809,15 @@ export default {
   },
 
   computed: {
+    filteredAssignedItems() {
+      return this.assignedItems.filter(item => {
+        const acquired = String(item.acquisition_date || '').slice(0, 10)
+        if (this.propertyDateFrom && (!acquired || acquired < this.propertyDateFrom)) return false
+        if (this.propertyDateTo && (!acquired || acquired > this.propertyDateTo)) return false
+        return true
+      })
+    },
+
     filteredAdminTransferAccounts() {
       const query = this.adminTransferSearch.trim().toLowerCase()
       return this.eligibleAdminAccounts.filter(account =>
@@ -1401,6 +1411,8 @@ export default {
     async viewItems(person) {
       this.selectedPersonnel = person
       this.assignedItems = []
+      this.propertyDateFrom = ''
+      this.propertyDateTo = ''
       this.showItemsModal = true
       this.itemsLoading = true
 
@@ -1440,6 +1452,41 @@ export default {
       this.showItemsModal = false
       this.selectedPersonnel = {}
       this.assignedItems = []
+      this.propertyDateFrom = ''
+      this.propertyDateTo = ''
+    },
+
+    clearPropertyDateFilter() {
+      this.propertyDateFrom = ''
+      this.propertyDateTo = ''
+    },
+
+    printMyProperties() {
+      if (!this.selectedPersonnel?.id || this.filteredAssignedItems.length === 0) return
+      const person = this.selectedPersonnel
+      const rows = this.filteredAssignedItems.map((item, index) => {
+        const amount = Number(item.cost || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        const acquired = item.acquisition_date ? new Date(item.acquisition_date + 'T00:00:00').toLocaleDateString('en-PH') : '-'
+        const article = this.escapePrintText(item.article || '-')
+        const description = this.escapePrintText(item.description || '-')
+        return '<tr><td>' + (index + 1) + '</td><td>1</td><td>' + article + '<br>' + description + '</td><td>' + this.escapePrintText(item.property_number || '-') + '</td><td>' + this.escapePrintText(item.model_number || '-') + '</td><td>' + acquired + '</td><td class="amount">' + amount + '</td></tr>'
+      }).join('')
+      const total = this.filteredAssignedItems.reduce((sum, item) => sum + Number(item.cost || 0), 0)
+      const totalText = total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      const rangeText = this.propertyDateFrom || this.propertyDateTo ? (this.propertyDateFrom ? this.formatDate(this.propertyDateFrom) : 'Beginning') + ' to ' + (this.propertyDateTo ? this.formatDate(this.propertyDateTo) : 'Present') : 'All acquisition dates'
+      const printWindow = window.open('', '_blank', 'width=1100,height=800')
+      if (!printWindow) {
+        window.dispatchEvent(new CustomEvent('show-toast', { detail: 'Allow pop-ups to print the properties.' }))
+        return
+      }
+      printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>My Properties</title><style>@page{size:landscape;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px}.heading{text-align:center;line-height:1.35}.heading h3{font-size:14px;margin:2px 0}.heading p{margin:1px}.appendix{text-align:right;margin-top:16px;font-weight:bold}.doc-title{text-align:center;font-weight:bold;font-size:15px;margin:5px 0 12px}.meta{display:flex;justify-content:space-between;margin:8px 0 12px;font-weight:bold}table{width:100%;border-collapse:collapse}th,td{border:1px solid #222;padding:6px 5px;text-align:left;vertical-align:top}th{text-align:center}.amount{text-align:right;white-space:nowrap}.total td{font-weight:bold}.nothing{text-align:center;font-weight:bold;margin:8px 0}.details{margin-top:12px;line-height:1.8}.signatures{display:flex;justify-content:space-between;gap:50px;margin-top:55px}.signature{width:42%;text-align:center}.signature .name{font-weight:bold;text-transform:uppercase}.signature .line{border-top:1px solid #111;padding-top:5px}.signature .date{margin-top:14px}</style></head><body><div class="heading"><p>Republic of the Philippines</p><h3>NUEVA VIZCAYA STATE UNIVERSITY</h3><p>3702 Bambang, Nueva Vizcaya</p></div><div class="appendix">APPENDIX 71</div><div class="doc-title">INVENTORY CUSTODIAN SLIP</div><div class="meta"><span>FUND CLUSTER: ' + this.escapePrintText(this.filteredAssignedItems[0]?.fund_cluster || '-') + '</span><span>ICS No.: __________________</span></div><p>Acquisition Date: ' + this.escapePrintText(rangeText) + '</p><table><thead><tr><th>SN</th><th>Qty</th><th>Article and Description</th><th>Property Number</th><th>Model Number</th><th>Date Acquired</th><th>Amount</th></tr></thead><tbody>' + rows + '<tr class="total"><td colspan="6">Total</td><td class="amount">' + totalText + '</td></tr></tbody></table><div class="nothing">NOTHING FOLLOWS</div><div class="details">UNIT/OFFICE: ' + this.escapePrintText(person.offices?.office_name || '-') + '<br>PO NO.: - &nbsp;&nbsp; UACS: - &nbsp;&nbsp; BUR NO.: - &nbsp;&nbsp; IAR NO.: -<br>PURPOSE: -</div><div class="signatures"><div class="signature"><div class="name">' + this.escapePrintText(person.full_name || '-') + '</div><div>' + this.escapePrintText(person.job_title || person.role || '-') + '</div><div class="line">RECEIVED BY<br>Signature over Printed Name</div><div class="date">' + new Date().toLocaleDateString('en-PH') + '</div></div><div class="signature"><div class="name">-</div><div>Administrative Officer V</div><div class="line">RECEIVED FROM<br>Signature over Printed Name</div><div class="date">____________________</div></div></div></body></html>')
+      printWindow.document.close()
+      printWindow.focus()
+      printWindow.onload = () => printWindow.print()
+    },
+
+    escapePrintText(value) {
+      return String(value || '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
     },
 
     getSortValue(person, column) {
