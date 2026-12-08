@@ -170,6 +170,55 @@ router.post('/', async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message }) }
 })
 
+router.delete('/:id', async (req, res) => {
+  if (!['Teacher', 'Non-Teaching Staff'].includes(req.role)) {
+    return res.status(403).json({ error: 'Only employees can delete their own transfer requests.' })
+  }
+
+  const userSupabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY, {
+    global: { headers: { Authorization: req.headers.authorization } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  })
+
+  try {
+    const { data: request, error: lookupError } = await userSupabase
+      .from('property_transfer_requests')
+      .select('id, requested_by, status, property_receipt_ids, reason')
+      .eq('id', req.params.id)
+      .eq('requested_by', req.profile.id)
+      .maybeSingle()
+
+    if (lookupError) return res.status(500).json({ error: lookupError.message })
+    if (!request) return res.status(404).json({ error: 'Transfer request not found for your account.' })
+    if (request.status !== 'Pending') {
+      return res.status(409).json({ error: 'Only pending transfer requests can be deleted.' })
+    }
+
+    const { data: deleted, error } = await userSupabase
+      .from('property_transfer_requests')
+      .delete()
+      .eq('id', request.id)
+      .eq('requested_by', req.profile.id)
+      .eq('status', 'Pending')
+      .select('id')
+      .maybeSingle()
+
+    if (error) return res.status(500).json({ error: error.message })
+    if (!deleted) return res.status(409).json({ error: 'This request is no longer pending or could not be deleted.' })
+
+    await createAuditLog('Deleted', null, null, JSON.stringify({
+      request_id: request.id,
+      property_receipt_ids: request.property_receipt_ids || [],
+      reason: request.reason,
+      status: 'Pending'
+    }), 'Deleted pending property transfer request', req.profile.id)
+
+    res.json({ success: true, id: request.id })
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
 router.patch('/:id/cancel', async (req, res) => {
   if (!['Teacher', 'Non-Teaching Staff'].includes(req.role)) {
     return res.status(403).json({ error: 'Only employees can cancel their transfer requests.' })
