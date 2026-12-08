@@ -48,6 +48,22 @@ router.get('/', async (req, res) => {
   }
 })
 
+router.get('/available', async (req, res) => {
+  try {
+    const { data: items, error } = await supabase.from('items')
+      .select('id, property_number, article, description, serial_number, cost, quantity, unit, condition, status, classification, fund_cluster, office_name, responsibility_center')
+      .eq('condition', 'Unserviceable')
+      .order('property_number', { ascending: true })
+    if (error) return res.status(500).json({ error: error.message })
+    const { data: queued, error: queueError } = await supabase.from('property_inspections').select('item_id')
+    if (queueError) return res.status(500).json({ error: queueError.message })
+    const queuedIds = new Set((queued || []).map(row => String(row.item_id)))
+    res.json((items || []).filter(item => !queuedIds.has(String(item.id))))
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
 // Add an existing inventory record directly; no duplicate item or return record is created.
 router.post('/', async (req, res) => {
   try {
