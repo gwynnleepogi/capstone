@@ -706,6 +706,7 @@ export default {
           rcCode: item.responsibility_center || '',
           unit: this.cleanUnit(item.unit || item.unit_of_measure),
           unitCost: Number(item.cost ?? item.unit_cost ?? 0),
+          serialNumber: item.serial_number || '',
           specs: [item.model_number, item.serial_number]
             .filter(Boolean)
             .join(' / '),
@@ -947,7 +948,7 @@ export default {
                   ? item.references.join(', ')
                   : item.reference || '',
                 item.rcCode || '',
-                index + 1,
+                item.serialNumber || '',
                 item.propertyNumber || '',
                 item.description || '',
                 item.unit || '',
@@ -1581,7 +1582,7 @@ export default {
           <td class="center">${e(this.formatDate(item.date))}</td>
           <td class="center">${e(item.reference)}</td>
           <td class="center">${e(item.rcCode || '')}</td>
-          <td class="center">${index + 1}</td>
+          <td class="center">${e(item.serialNumber)}</td>
           <td>${e(item.propertyNumber)}</td>
           <td>${e(item.description + (item.specs ? ' / ' + item.specs : ''))}</td>
           <td class="center">${e(item.unit)}</td>
