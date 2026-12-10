@@ -30,29 +30,13 @@
     <div class="row g-3">
       <div class="col-lg-8">
         <div class="card h-100">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div>
               <h6 class="mb-1">Add Existing Unserviceable Properties</h6>
-              <div class="small text-muted">Select one or more properties to include in the inspection list.</div>
+              <div class="small text-muted">Select existing unserviceable properties to include in the inspection list.</div>
             </div>
-            <span class="badge bg-secondary">{{ selectedItemIds.length }} selected</span>
-          </div>
-          <div class="card-body">
-            <div class="inspection-property-checklist">
-              <label v-for="item in availableItems" :key="item.id" class="inspection-property-option">
-                <input v-model="selectedItemIds" class="form-check-input" type="checkbox" :value="String(item.id)">
-                <span class="inspection-property-option-text">
-                  <strong>{{ item.property_number || 'No property number' }}</strong>
-                  <span>{{ item.description || item.article || 'Property' }}</span>
-                </span>
-              </label>
-              <div v-if="!availableItems.length" class="text-muted text-center small py-4">No returned unserviceable properties available.</div>
-            </div>
-          </div>
-          <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span class="small text-muted">Only existing unserviceable inventory records can be added.</span>
-            <button class="btn btn-success btn-sm" type="button" :disabled="!selectedItemIds.length || saving" @click="addProperties">
-              {{ saving ? 'Adding...' : 'Add Selected Properties' }}
+            <button class="btn btn-success" type="button" @click="showAddPropertiesModal = true">
+              <i class="bi bi-plus-lg me-1"></i> Add Properties
             </button>
           </div>
         </div>
@@ -121,6 +105,40 @@
       </div>
     </div>
 
+    <div v-if="showAddPropertiesModal" class="modal-backdrop-custom add-properties-backdrop" @click.self="showAddPropertiesModal = false">
+      <div class="inspection-dialog card add-properties-dialog">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <div>
+            <strong>Add Existing Unserviceable Properties</strong>
+            <div class="small text-muted">Select one or more properties to include in the inspection list.</div>
+          </div>
+          <button class="btn-close" type="button" aria-label="Close" @click="showAddPropertiesModal = false"></button>
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-muted">Only existing unserviceable inventory records can be added.</span>
+            <span class="badge bg-secondary">{{ selectedItemIds.length }} selected</span>
+          </div>
+          <div class="inspection-property-checklist">
+            <label v-for="item in availableItems" :key="item.id" class="inspection-property-option">
+              <input v-model="selectedItemIds" class="form-check-input" type="checkbox" :value="String(item.id)">
+              <span class="inspection-property-option-text">
+                <strong>{{ item.property_number || 'No property number' }}</strong>
+                <span>{{ item.description || item.article || 'Property' }}</span>
+              </span>
+            </label>
+            <div v-if="!availableItems.length" class="text-muted text-center small py-4">No returned unserviceable properties available.</div>
+          </div>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-end gap-2">
+          <button class="btn btn-secondary" type="button" @click="showAddPropertiesModal = false">Cancel</button>
+          <button class="btn btn-success" type="button" :disabled="!selectedItemIds.length || saving" @click="addProperties">
+            {{ saving ? 'Adding...' : 'Add Selected Properties' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="editing" class="modal-backdrop-custom">
       <div class="inspection-dialog card">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -157,6 +175,7 @@ export default {
       records: [],
       availableItems: [],
       selectedItemIds: [],
+      showAddPropertiesModal: false,
       editing: null,
       form: { inspection_date: '', disposal_date: '', disposal_method: '', other_details: '', remarks: '' },
       loading: false,
@@ -197,6 +216,7 @@ export default {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Unable to add selected properties.')
         this.selectedItemIds = []
+        this.showAddPropertiesModal = false
         await this.load()
         window.dispatchEvent(new CustomEvent('show-toast', { detail: `${data.added || 0} properties added to the inspection list.` }))
       } catch (error) {
@@ -413,6 +433,8 @@ export default {
 
 .modal-backdrop-custom{position:fixed;inset:0;z-index:1060;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
 .inspection-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 1rem 3rem rgba(0,0,0,.2)}
+.add-properties-backdrop{z-index:1070;background:rgba(0,0,0,.55)}
+.add-properties-dialog{width:min(680px,100%);}
 
 @media (max-width: 600px) {
   .inspection-control-grid {
