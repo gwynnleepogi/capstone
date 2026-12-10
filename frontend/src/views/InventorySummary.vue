@@ -511,15 +511,35 @@ export default {
     getIssuanceRowsAsOf(cutoffDate) {
       if (!cutoffDate) return [];
 
+      // Only receipts that are currently active represent an issued property.
+      // Transfer history remains in the table, but the previous receipt is
+      // closed as "Transferred" and the new receipt is marked "Issued".
+      const activeReceipts = (this.rawReceipts || [])
+        .filter(receipt =>
+          receipt.item_id &&
+          String(receipt.status || '').trim().toLowerCase() === 'issued'
+        )
+        .filter(receipt => {
+          const receiptDate = this.getIssuanceDate(receipt);
+          return receiptDate && receiptDate <= cutoffDate;
+        });
+
+      // A linked return closes that exact receipt. Do not exclude an item's
+      // later active receipt merely because the same property has old return
+      // history.
+      const returnedReceiptIds = new Set(
+        (this.rawReturns || [])
+          .filter(record => record.property_receipt_id)
+          .map(record => String(record.property_receipt_id))
+      );
+
       const latestReceiptByItem = new Map();
 
-      (this.rawReceipts || []).forEach(receipt => {
-        if (!receipt.item_id) return;
-
-        const receiptDate = this.getIssuanceDate(receipt);
-        if (!receiptDate || receiptDate > cutoffDate) return;
+      activeReceipts.forEach(receipt => {
+        if (returnedReceiptIds.has(String(receipt.id))) return;
 
         const itemId = String(receipt.item_id);
+        const receiptDate = this.getIssuanceDate(receipt);
         const existing = latestReceiptByItem.get(itemId);
         const existingDate = existing ? this.getIssuanceDate(existing) : '';
 
@@ -536,30 +556,9 @@ export default {
         }
       });
 
-      const returnedReceiptIds = new Set();
-      const returnedItemIds = new Set();
-
-      (this.rawReturns || []).forEach(record => {
-        const returnDate = this.getReturnDate(record);
-        if (!returnDate || returnDate > cutoffDate) return;
-
-        if (record.property_receipt_id) {
-          returnedReceiptIds.add(String(record.property_receipt_id));
-        } else if (record.item_id) {
-          returnedItemIds.add(String(record.item_id));
-        }
-      });
-
       const rows = [];
 
-      latestReceiptByItem.forEach((receipt, itemId) => {
-        if (
-          returnedReceiptIds.has(String(receipt.id)) ||
-          returnedItemIds.has(itemId)
-        ) {
-          return;
-        }
-
+      latestReceiptByItem.forEach((receipt) => {
         const item = this.getRelatedRecord(receipt.items);
         const receiptUser = this.getRelatedRecord(receipt.users);
         const receiptOffice = this.getRelatedRecord(receipt.offices);
