@@ -707,7 +707,7 @@ export default {
           ? 'REPORT ON SUPPLIES AND MATERIALS ISSUED'
           : 'ACQUISITION OF SUPPLIES AND MATERIALS';
 
-        const lastColumn = isIssuance ? 'J' : 'L';
+        const lastColumn = isIssuance ? 'K' : 'L';
 
         const worksheet = workbook.addWorksheet(
           isIssuance ? 'Properties Issued' : 'Office Property Acquisition',
@@ -792,6 +792,7 @@ export default {
               'RC Code',
               'SN',
               'Property No.',
+              'Article',
               'Description',
               'Unit',
               'QTY',
@@ -857,6 +858,7 @@ export default {
                 item.rcCode || '',
                 item.serialNumber || '',
                 item.propertyNumber || '',
+                item.article || '',
                 item.description || '',
                 item.unit || '',
                 quantity,
@@ -1490,6 +1492,7 @@ export default {
           <td class="center">${e(item.rcCode || '')}</td>
           <td class="center">${e(item.serialNumber)}</td>
           <td>${e(item.propertyNumber)}</td>
+          <td>${e(item.article)}</td>
           <td>${e(item.description + (item.specs ? ' / ' + item.specs : ''))}</td>
           <td class="center">${e(item.unit)}</td>
           <td class="number">${e(item.quantity)}</td>
@@ -1513,13 +1516,14 @@ export default {
             <col style="width: 8%">
             <col style="width: 4%">
             <col style="width: 11%">
-            <col style="width: 18%">
-            <col style="width: 5%">
+            <col style="width: 10%">
+            <col style="width: 21%">
+            <col style="width: 4%">
             <col style="width: 5%">
             <col style="width: 7%">
             <col style="width: 8%">
             <col style="width: 9%">
-            <col style="width: 9%">
+            <col style="width: 4%">
           </colgroup>
 
           <thead>
@@ -1528,6 +1532,7 @@ export default {
               <th><i>RC Code</i></th>
               <th><i>SN</i></th>
               <th><i>Property No.</i></th>
+              <th><i>Article</i></th>
               <th><i>Description</i></th>
               <th><i>Unit</i></th>
               <th><i>QTY</i></th>
