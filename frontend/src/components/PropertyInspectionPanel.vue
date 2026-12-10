@@ -1,64 +1,41 @@
 <template>
   <section class="inspection-panel">
     <div class="row g-3">
-      <div class="col-6 col-xl-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <div class="text-muted small mb-1">Total Properties</div>
-            <div class="h3 mb-0">{{ totalProperties.toLocaleString() }}</div>
-          </div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body d-flex flex-column">
+        <h6>1. Add Existing Unserviceable Properties</h6>
+        <p class="small text-muted">Select returned unserviceable properties to add to the inspection list.</p>
+        <button class="btn btn-success btn-sm mt-auto align-self-start" type="button" @click="openAddProperties"><i class="bi bi-plus-lg me-1"></i> Add Properties</button>
+      </div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body d-flex flex-column">
+        <h6>2. Export Reports</h6>
+        <p class="small text-muted">Download the inspection and disposal reports.</p>
+        <button class="btn btn-outline-primary btn-sm mt-auto align-self-start" type="button" @click="showExportModal = true"><i class="bi bi-file-earmark-excel me-1"></i> Open Export Reports</button>
+      </div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body d-flex flex-column">
+        <h6>3. Inspection Records</h6>
+        <p class="small text-muted">Search, review, and update inspection and disposal records.</p>
+        <button class="btn btn-outline-primary btn-sm mt-auto align-self-start" type="button" @click="openInspectionRecords"><i class="bi bi-clipboard-check me-1"></i> View Inspection Records</button>
+      </div></div></div>
+    </div>
+
+    <div v-if="showExportModal" class="modal-backdrop-custom" @click.self="showExportModal = false">
+      <div class="inspection-dialog card export-dialog">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <div><strong>Export Reports</strong><div class="small text-muted">Choose the report you want to download.</div></div>
+          <button class="btn-close" type="button" aria-label="Close" @click="showExportModal = false"></button>
         </div>
-      </div>
-      <div class="col-6 col-xl-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <div class="text-muted small mb-1">For Inspection</div>
-            <div class="h3 mb-0">{{ forInspection.toLocaleString() }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-xl-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <div class="text-muted small mb-1">Disposed</div>
-            <div class="h3 mb-0">{{ disposed.toLocaleString() }}</div>
-          </div>
+        <div class="card-body d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-primary" type="button" @click="downloadExcel('PPE')"><i class="bi bi-file-earmark-excel me-1"></i> Download PPE Excel</button>
+          <button class="btn btn-outline-primary" type="button" @click="downloadExcel('Semi-Expendable')"><i class="bi bi-file-earmark-excel me-1"></i> Download Semi-Expendable Excel</button>
         </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-header bg-white">
-        <h6 class="mb-1">1. Add Existing Unserviceable Properties</h6>
-        <div class="small text-muted">Select existing unserviceable properties to include in the inspection list.</div>
-      </div>
-      <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span class="small text-muted">Only returned unserviceable inventory records can be added.</span>
-        <button class="btn btn-success btn-sm" type="button" @click="showAddPropertiesModal = true">
-          <i class="bi bi-plus-lg me-1"></i> Add Properties
-        </button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header bg-white">
-        <h6 class="mb-1">2. Export Reports</h6>
-        <div class="small text-muted">Download the consolidated inspection and disposal reports.</div>
-      </div>
-      <div class="card-body d-flex flex-wrap gap-2">
-        <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('PPE')">
-          <i class="bi bi-file-earmark-excel me-1"></i> Download PPE Excel
-        </button>
-        <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('Semi-Expendable')">
-          <i class="bi bi-file-earmark-excel me-1"></i> Download Semi-Expendable Excel
-        </button>
-      </div>
-    </div>
-
-    <div class="card">
+    <div v-if="showRecordsModal" class="modal-backdrop-custom" @click.self="showRecordsModal = false">
+      <div class="inspection-dialog card inspection-records-dialog">
       <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
-          <h6 class="mb-1">3. Inspection Records</h6>
+          <h6 class="mb-1">Inspection Records</h6>
           <div class="small text-muted">Review properties and update their inspection result and disposal decision.</div>
         </div>
         <span class="badge bg-secondary">{{ total.toLocaleString() }} {{ total === 1 ? 'record' : 'records' }}</span>
@@ -123,7 +100,10 @@
           <button class="btn btn-outline-secondary btn-sm" type="button" :disabled="page >= totalPages" @click="goToPage(page + 1)">Next</button>
         </div>
       </div>
+      </div>
     </div>
+
+
 
     <div v-if="showAddPropertiesModal" class="modal-backdrop-custom add-properties-backdrop" @click.self="showAddPropertiesModal = false">
       <div class="inspection-dialog card add-properties-dialog">
@@ -204,6 +184,8 @@ export default {
       availableItems: [],
       selectedItemIds: [],
       showAddPropertiesModal: false,
+      showExportModal: false,
+      showRecordsModal: false,
       editing: null,
       form: { inspection_date: '', disposal_date: '', disposal_method: '', other_details: '', remarks: '' },
       loading: false,
@@ -221,6 +203,14 @@ export default {
     totalPages() { return Math.max(1, Math.ceil(this.total / this.pageSize)) }
   },
   methods: {
+    openAddProperties() {
+      this.showAddPropertiesModal = true
+      if (!this.availableItems.length) this.load()
+    },
+    openInspectionRecords() {
+      this.showRecordsModal = true
+      this.load()
+    },
     async load() {
       this.loading = true
       try {
@@ -486,6 +476,8 @@ export default {
 .inspection-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:0 1rem 3rem rgba(0,0,0,.2)}
 .add-properties-backdrop{z-index:1070;background:rgba(0,0,0,.55)}
 .add-properties-dialog{width:min(680px,100%);}
+.export-dialog{width:min(560px,100%);}
+.inspection-records-dialog{width:min(1500px,100%);max-height:94vh;}
 
 @media (max-width: 600px) {
   .inspection-control-grid {
