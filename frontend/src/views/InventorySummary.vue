@@ -82,7 +82,7 @@
               <td>{{ item.accountable_employee || 'N/A' }}</td>
               <td>{{ formatMoney(item.cost) }}</td>
               <td>{{ item.condition || 'N/A' }}</td>
-              <td>{{ item.status || 'N/A' }}</td>
+              <td>{{ getInventoryStatus(item) }}</td>
             </tr>
             <tr v-if="filteredInventoryItems.length === 0">
               <td colspan="7" class="empty-message">
@@ -1754,6 +1754,37 @@ export default {
         clearTimeout(timeoutId);
         this.loading = false;
       }
+    },
+
+    getInventoryStatus(item) {
+      const itemStatus = String(item.status || '').trim();
+      const normalizedStatus = itemStatus.toLowerCase();
+
+      // Preserve return and disposal statuses instead of presenting them as issued.
+      if (
+        normalizedStatus === 'returned' ||
+        normalizedStatus === 'disposed' ||
+        normalizedStatus === 'unserviceable'
+      ) {
+        return itemStatus;
+      }
+
+      const itemId = String(item.id || item.item_id || '');
+      const hasAcquisition = Boolean(this.getAcquisitionDate(item));
+      const hasActiveIssuance = (this.rawReceipts || []).some(receipt =>
+        String(receipt.item_id || '') === itemId &&
+        String(receipt.status || '').trim().toLowerCase() === 'issued'
+      );
+
+      if (hasAcquisition && hasActiveIssuance) {
+        return 'Acquired / Issued';
+      }
+
+      if (hasAcquisition) {
+        return 'Acquired';
+      }
+
+      return itemStatus || 'N/A';
     },
 
     getAcquisitionDate(item) {
