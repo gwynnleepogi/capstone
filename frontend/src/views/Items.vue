@@ -2317,31 +2317,33 @@ h1 {
 .table thead th {
   background-color: #4f8057;
   color: white;
-  white-space: nowrap;
+  vertical-align: middle;
 }
 
 .sort-header {
-  position: relative;
-  display: block;
+  display: flex;
   width: 100%;
-  padding: 0 1.15rem 0 0;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: 600;
+  line-height: 1.25;
   text-align: left;
-  white-space: nowrap;
-  word-break: keep-all;
-  overflow-wrap: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .sort-header .sort-icon {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
+  position: static;
+  flex: 0 0 auto;
+  transform: none;
   white-space: nowrap;
 }
 
@@ -2360,36 +2362,50 @@ h1 {
   flex-shrink: 0;
 }
 
-.table td {
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
 .property-table {
-  width: max-content;
-  min-width: 100%;
-  table-layout: auto;
+  width: 100%;
+  min-width: 1360px;
+  table-layout: fixed;
 }
 
 .property-table thead th {
-  white-space: nowrap;
+  white-space: normal;
 }
 
+.property-table th:nth-child(1) { width: 115px; }
+.property-table th:nth-child(2) { width: 130px; }
+.property-table th:nth-child(3) { width: 120px; }
+.property-table th:nth-child(4) { width: 180px; }
+.property-table th:nth-child(5) { width: 180px; }
+.property-table th:nth-child(6) { width: 125px; }
+.property-table th:nth-child(7) { width: 160px; }
+.property-table th:nth-child(8) { width: 130px; }
+.property-table th:nth-child(9) { width: 110px; }
+
 .property-table .cost-column {
-  min-width: 140px;
+  min-width: 0;
 }
 
 .property-table .actions-column {
   width: 110px !important;
   min-width: 110px !important;
   white-space: nowrap !important;
-  overflow-wrap: normal;
-  word-break: keep-all;
+}
+
+.property-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .property-table-wrap > .property-table > thead > tr > th,
 .property-table-wrap > .property-table > tbody > tr > td {
-  padding: 6px 8px;
+  padding: 8px 10px;
+}
+
+.property-table tbody td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
 }
 
 .property-details-button {
