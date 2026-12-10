@@ -1882,24 +1882,38 @@ export default {
   table-layout: fixed;
 }
 
-.receipt-list-table .receipt-col-number { width: 17%; }
-.receipt-list-table .receipt-col-type { width: 7%; }
-.receipt-list-table .receipt-col-transaction { width: 13%; }
-.receipt-list-table .receipt-col-article { width: 10%; }
-.receipt-list-table .receipt-col-description { width: 18%; }
-.receipt-list-table .receipt-col-issued { width: 14%; }
-.receipt-list-table .receipt-col-date { width: 11%; }
-.receipt-list-table .receipt-col-status { width: 11%; }
-.receipt-list-table .receipt-col-actions { width: 9%; }
+.receipt-list-table .receipt-col-number { width: 14%; }
+.receipt-list-table .receipt-col-type { width: 6%; }
+.receipt-list-table .receipt-col-transaction { width: 11%; }
+.receipt-list-table .receipt-col-article { width: 8%; }
+.receipt-list-table .receipt-col-description { width: 16%; }
+.receipt-list-table .receipt-col-issued { width: 13%; }
+.receipt-list-table .receipt-col-date { width: 10%; }
+.receipt-list-table .receipt-col-status { width: 12%; }
+.receipt-list-table .receipt-col-actions { width: 10%; }
 
 .receipt-list-table th {
-  white-space: nowrap;
-  padding-left: 0.55rem;
-  padding-right: 0.55rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
 }
 
 .receipt-list-table td {
   overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.receipt-list-table td:last-child,
+.receipt-list-table th:last-child {
+  text-align: center;
+}
+
+.receipt-list-table td:last-child .btn {
+  white-space: nowrap;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.75rem;
 }
 
 .receipt-list-table th.sortable .sort-header-content {
