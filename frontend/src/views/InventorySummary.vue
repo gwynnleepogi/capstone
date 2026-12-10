@@ -707,7 +707,7 @@ export default {
           ? 'REPORT ON SUPPLIES AND MATERIALS ISSUED'
           : 'ACQUISITION OF SUPPLIES AND MATERIALS';
 
-        const lastColumn = isIssuance ? 'K' : 'L';
+        const lastColumn = isIssuance ? 'J' : 'L';
 
         const worksheet = workbook.addWorksheet(
           isIssuance ? 'Properties Issued' : 'Office Property Acquisition',
@@ -789,7 +789,6 @@ export default {
         const headers = isIssuance
           ? [
               'Date Delivered',
-              'Reference No.',
               'RC Code',
               'SN',
               'Property No.',
@@ -855,9 +854,6 @@ export default {
           const values = isIssuance
             ? [
                 item.date || '',
-                item.references && item.references.length
-                  ? item.references.join(', ')
-                  : item.reference || '',
                 item.rcCode || '',
                 item.serialNumber || '',
                 item.propertyNumber || '',
@@ -906,9 +902,9 @@ export default {
 
           if (isIssuance) {
             row.getCell(1).numFmt = 'yyyy-mm-dd';
-            row.getCell(8).numFmt = '0';
+            row.getCell(7).numFmt = '0';
+            row.getCell(8).numFmt = '#,##0.00';
             row.getCell(9).numFmt = '#,##0.00';
-            row.getCell(10).numFmt = '#,##0.00';
           } else {
             row.getCell(1).numFmt = 'yyyy-mm-dd';
             row.getCell(6).numFmt = '#,##0.00';
@@ -1491,7 +1487,6 @@ export default {
       const rows = this.reportRows.map((item, index) => `
         <tr>
           <td class="center">${e(this.formatDate(item.date))}</td>
-          <td class="center">${e(item.reference)}</td>
           <td class="center">${e(item.rcCode || '')}</td>
           <td class="center">${e(item.serialNumber)}</td>
           <td>${e(item.propertyNumber)}</td>
@@ -1514,9 +1509,8 @@ export default {
 
         <table class="report issuance-report">
           <colgroup>
-            <col style="width: 8%">
             <col style="width: 9%">
-            <col style="width: 7%">
+            <col style="width: 8%">
             <col style="width: 4%">
             <col style="width: 11%">
             <col style="width: 18%">
@@ -1531,7 +1525,6 @@ export default {
           <thead>
             <tr>
               <th><i>Date Delivered</i></th>
-              <th><i>Reference No.</i></th>
               <th><i>RC Code</i></th>
               <th><i>SN</i></th>
               <th><i>Property No.</i></th>
@@ -1549,7 +1542,7 @@ export default {
             ${rows}
 
             <tr class="total-row">
-              <td colspan="9" class="center">TOTAL</td>
+              <td colspan="8" class="center">TOTAL</td>
               <td class="number">${this.formatMoney(total)}</td>
               <td colspan="2"></td>
             </tr>
