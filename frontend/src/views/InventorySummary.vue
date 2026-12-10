@@ -1759,24 +1759,43 @@ export default {
       const itemStatus = String(item.status || '').trim();
       const normalizedStatus = itemStatus.toLowerCase();
 
-      // Preserve return and disposal statuses instead of presenting them as issued.
+      // Keep final property conditions visible in the summary.
       if (
-        normalizedStatus === 'returned' ||
         normalizedStatus === 'disposed' ||
-        normalizedStatus === 'unserviceable'
+        normalizedStatus === 'unserviceable' ||
+        normalizedStatus === 'lost'
       ) {
         return itemStatus;
       }
 
       const itemId = String(item.id || item.item_id || '');
       const hasAcquisition = Boolean(this.getAcquisitionDate(item));
-      const hasActiveIssuance = (this.rawReceipts || []).some(receipt =>
-        String(receipt.item_id || '') === itemId &&
-        String(receipt.status || '').trim().toLowerCase() === 'issued'
+
+      // A return closes the exact receipt that was returned. Older returned
+      // receipts must not hide a later active issuance for the same property.
+      const returnedReceiptIds = new Set(
+        (this.rawReturns || [])
+          .filter(record => record.property_receipt_id)
+          .map(record => String(record.property_receipt_id))
       );
 
-      if (hasAcquisition && hasActiveIssuance) {
-        return 'Acquired / Issued';
+      const hasActiveIssuance = (this.rawReceipts || []).some(receipt =>
+        String(receipt.item_id || '') === itemId &&
+        String(receipt.status || '').trim().toLowerCase() === 'issued' &&
+        !returnedReceiptIds.has(String(receipt.id))
+      );
+
+      if (hasActiveIssuance) {
+        return hasAcquisition ? 'Acquired / Issued' : 'Issued';
+      }
+
+      if (
+        normalizedStatus === 'returned' ||
+        (this.rawReturns || []).some(record =>
+          String(record.item_id || '') === itemId
+        )
+      ) {
+        return 'Returned';
       }
 
       if (hasAcquisition) {
