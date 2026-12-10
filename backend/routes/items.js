@@ -678,6 +678,9 @@ router.delete('/:id', async (req, res) => {
     // Remove transfer, return-request, and return-history rows by both
     // item ID and receipt ID. Older rows may only have the receipt link.
     const linkedDeletes = [
+      // Inspection records belong to the property and may also reference its return record.
+      // Remove them before item_returns and items to satisfy both foreign keys.
+      { table: 'property_inspections', column: 'item_id' },
       { table: 'item_transfers', column: 'item_id' },
       { table: 'return_requests', column: 'item_id' },
       { table: 'item_returns', column: 'item_id' }
@@ -766,14 +769,14 @@ router.delete('/:id', async (req, res) => {
       'Deleted',
       null,
       JSON.stringify(oldData),
-      JSON.stringify({ deleted: true, linked_history_deleted: true }),
+      JSON.stringify({ deleted: true, linked_history_deleted: true, inspection_records_deleted: true }),
       'Deleted property and its linked history: ' + oldData.description +
         (oldData.property_number ? ' (' + oldData.property_number + ')' : ''),
       req.profile ? req.profile.id : null
     )
 
     return res.json({
-      message: 'Property and its linked receipts, return records, return requests, and transfer history were deleted. Other properties in shared transfer requests were preserved.'
+      message: 'Property and its linked receipts, inspection records, return records, return requests, and transfer history were deleted. Other properties in shared transfer requests were preserved.'
     })
   } catch (error) {
     console.error('PROPERTY DELETION ERROR:', error)
