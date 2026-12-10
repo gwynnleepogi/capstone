@@ -397,10 +397,36 @@
 
                   <div>
                     <p class="mb-0">Returned</p>
-                    <strong>{{ countStatus('Returned') }}</strong>
+                    <strong>{{ countReturnedStatus() }}</strong>
                   </div>
                 </div>
 
+                <div class="legend-item">
+                  <span class="legend-color unserviceable-color"></span>
+
+                  <div>
+                    <p class="mb-0">Unserviceable</p>
+                    <strong>{{ countUnserviceable() }}</strong>
+                  </div>
+                </div>
+
+                <div class="legend-item">
+                  <span class="legend-color lost-color"></span>
+
+                  <div>
+                    <p class="mb-0">Lost</p>
+                    <strong>{{ countStatus('Lost') }}</strong>
+                  </div>
+                </div>
+
+                <div class="legend-item">
+                  <span class="legend-color disposed-color"></span>
+
+                  <div>
+                    <p class="mb-0">Disposed</p>
+                    <strong>{{ countStatus('Disposed') }}</strong>
+                  </div>
+                </div>
 
               </div>
 
@@ -467,7 +493,10 @@ export default {
     statusChartSegments() {
       return this.buildChartSegments([
         { name: 'Issued', className: 'issued-segment', count: this.countStatus('Issued') },
-        { name: 'Returned', className: 'returned-segment', count: this.countStatus('Returned') }
+        { name: 'Returned', className: 'returned-segment', count: this.countReturnedStatus() },
+        { name: 'Unserviceable', className: 'unserviceable-segment', count: this.countUnserviceable() },
+        { name: 'Lost', className: 'lost-segment', count: this.countStatus('Lost') },
+        { name: 'Disposed', className: 'disposed-segment', count: this.countStatus('Disposed') }
       ])
     }
 
@@ -668,9 +697,23 @@ export default {
     countStatus(status) {
 
       return this.items.filter(
-        item => item.status === status
+        item => String(item.status || '').trim().toLowerCase() === status.toLowerCase()
       ).length
 
+    },
+
+    countReturnedStatus() {
+      return this.items.filter(item =>
+        String(item.status || '').trim().toLowerCase() === 'returned' &&
+        String(item.condition || '').trim().toLowerCase() !== 'unserviceable'
+      ).length
+    },
+
+    countUnserviceable() {
+      return this.items.filter(item =>
+        String(item.condition || '').trim().toLowerCase() === 'unserviceable' ||
+        String(item.status || '').trim().toLowerCase() === 'unserviceable'
+      ).length
     },
 
     displayClassification(classification) {
@@ -949,6 +992,10 @@ h1 {
   stroke: var(--app-sage);
 }
 
+.unserviceable-segment {
+  stroke: var(--app-alert-orange);
+}
+
 .lost-segment {
   stroke: var(--app-alert-red);
 }
@@ -1064,6 +1111,10 @@ h1 {
 
 .returned-color {
   background-color: var(--app-sage);
+}
+
+.unserviceable-color {
+  background-color: var(--app-alert-orange);
 }
 
 .lost-color {

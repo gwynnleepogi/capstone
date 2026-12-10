@@ -1177,7 +1177,7 @@ export default {
     },
 
     statusOptions() {
-      return ['Issued', 'Returned', 'Lost']
+      return ['Issued', 'Returned', 'Unserviceable', 'Lost', 'Disposed']
     },
 
     officeSelectOptions() {
@@ -1210,9 +1210,15 @@ export default {
           !this.selectedClassification ||
           item.classification === this.selectedClassification
 
+        const itemStatus = String(item.status || '').trim().toLowerCase()
+        const itemCondition = String(item.condition || '').trim().toLowerCase()
         const matchesStatus =
           !this.selectedStatus ||
-          item.status === this.selectedStatus
+          (this.selectedStatus === 'Unserviceable'
+            ? itemCondition === 'unserviceable' || itemStatus === 'unserviceable'
+            : this.selectedStatus === 'Returned'
+              ? itemStatus === 'returned' && itemCondition !== 'unserviceable'
+              : itemStatus === this.selectedStatus.toLowerCase())
 
         const matchesFundCluster =
           !this.selectedFundCluster ||
