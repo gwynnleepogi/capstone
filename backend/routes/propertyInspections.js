@@ -39,10 +39,49 @@ router.get('/', async (req, res) => {
       if (error && error.code !== '23505') return res.status(500).json({ error: error.message })
     }
 
-    const { data, error } = await supabase.from('property_inspections').select('*').order('created_at', { ascending: false })
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+    const pageSize = Math.min(100, Math.max(10, Number.parseInt(req.query.pageSize, 10) || 25))
+    const search = String(req.query.search || '').trim()
+    let matchingItemIds = null
+
+    if (search) {
+      const escaped = search.replace(/[,%()]/g, ' ')
+      const { data: matchingItems, error: searchError } = await supabase.from('items')
+        .select('id')
+        .or('property_number.ilike.%' + escaped + '%,article.ilike.%' + escaped + '%,description.ilike.%' + escaped + '%')
+      if (searchError) return res.status(500).json({ error: searchError.message })
+      matchingItemIds = (matchingItems || []).map(item => item.id)
+      if (!matchingItemIds.length) {
+        const [{ count: totalProperties }, { count: forInspection }, { count: disposed }] = await Promise.all([
+          supabase.from('property_inspections').select('*', { count: 'exact', head: true }),
+          supabase.from('property_inspections').select('*', { count: 'exact', head: true }).is('disposal_method', null),
+          supabase.from('property_inspections').select('*', { count: 'exact', head: true }).not('disposal_method', 'is', null)
+        ])
+        return res.json({ records: [], total: 0, totalProperties: totalProperties || 0, forInspection: forInspection || 0, disposed: disposed || 0, page, pageSize })
+      }
+    }
+
+    let recordsQuery = supabase.from('property_inspections').select('*', { count: 'exact' }).order('created_at', { ascending: false })
+    if (matchingItemIds) recordsQuery = recordsQuery.in('item_id', matchingItemIds)
+    const from = (page - 1) * pageSize
+    const { data, error, count } = await recordsQuery.range(from, from + pageSize - 1)
     if (error) return res.status(500).json({ error: error.message })
+
+    const [totalResult, inspectionResult, disposedResult] = await Promise.all([
+      supabase.from('property_inspections').select('*', { count: 'exact', head: true }),
+      supabase.from('property_inspections').select('*', { count: 'exact', head: true }).is('disposal_method', null),
+      supabase.from('property_inspections').select('*', { count: 'exact', head: true }).not('disposal_method', 'is', null)
+    ])
     const normalized = (data || []).map(row => ({ ...row, status: row.disposal_method ? 'Disposed' : 'For Inspection' }))
-    res.json(await attachDetails(normalized))
+    res.json({
+      records: await attachDetails(normalized),
+      total: count || 0,
+      totalProperties: totalResult.count || 0,
+      forInspection: inspectionResult.count || 0,
+      disposed: disposedResult.count || 0,
+      page,
+      pageSize
+    })
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
