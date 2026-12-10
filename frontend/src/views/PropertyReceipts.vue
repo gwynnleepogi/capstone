@@ -1453,7 +1453,7 @@ export default {
                         .sn { width: 6%; text-align: center; }
             .qty { width: 5%; text-align: center; }
             .unit { width: 7%; text-align: center; }
-            .article { width: 30%; }
+            .article { width: 30%; text-align: center; }
             .property { width: 15%; text-align: center; }
             .model { width: 13%; text-align: center; }
             .date { width: 14%; text-align: center; }
