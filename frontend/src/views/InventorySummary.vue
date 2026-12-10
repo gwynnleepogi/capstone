@@ -1881,15 +1881,22 @@ export default {
 
 .filter-section {
   display: grid;
-  grid-template-columns: repeat(4, minmax(130px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   padding: 24px;
 }
 
 .filter-group {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 7px;
+}
+
+.filter-group input,
+.filter-group select {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .filter-group label {
@@ -1957,15 +1964,16 @@ export default {
   color: #1d4ed8;
 }
 
-.table-container {
+ .table-container {
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: auto;
   padding: 0 24px 24px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table-container table {
   width: 100%;
-  min-width: 0;
+  min-width: 900px;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 12px;
