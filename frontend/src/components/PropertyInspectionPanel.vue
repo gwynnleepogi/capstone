@@ -290,7 +290,19 @@ export default {
       const isPpe = group === 'PPE'
       const rows = []
       const seenItemIds = new Set()
-      this.records.forEach(record => {
+      let exportRecords = []
+      const firstPageResponse = await fetch('/api/property-inspections?page=1&pageSize=100')
+      const firstPageData = await firstPageResponse.json()
+      if (!firstPageResponse.ok) throw new Error(firstPageData.error || 'Unable to load inspection records for export.')
+      exportRecords = firstPageData.records || []
+      const exportPages = Math.ceil((firstPageData.total || 0) / 100)
+      for (let page = 2; page <= exportPages; page++) {
+        const pageResponse = await fetch('/api/property-inspections?page=' + page + '&pageSize=100')
+        const pageData = await pageResponse.json()
+        if (!pageResponse.ok) throw new Error(pageData.error || 'Unable to load inspection records for export.')
+        exportRecords = exportRecords.concat(pageData.records || [])
+      }
+      exportRecords.forEach(record => {
         const itemId = String(record.item_id || record.items?.id || '')
         if (this.classify(record.items) === group && itemId && !seenItemIds.has(itemId)) {
           seenItemIds.add(itemId)
