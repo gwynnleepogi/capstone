@@ -1396,7 +1396,7 @@ export default {
         const rowItem = row.item
         const rowReceipt = row.receipt
         return `<tr>
-          <td class="sn">${this.escapeHtml(rowItem.serial_number || '-')}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td><td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
+          <td class="sn">${this.escapeHtml(rowItem.serial_number || '-')}</td><td class="qty">${this.escapeHtml(rowReceipt.quantity ?? 1)}</td>${receipt.receipt_type === 'ICS' ? `<td class="unit">${this.escapeHtml(rowItem.unit || '-')}</td>` : ''}<td class="article">${this.escapeHtml(rowItem.description || '-')}</td>
           <td class="property">${this.escapeHtml(rowItem.property_number || '-')}</td><td class="model">${this.escapeHtml(rowItem.model_number || '-')}</td>
           <td class="date">${this.escapeHtml(rowItem.acquisition_date || rowItem.date_acquired || '-')}</td><td class="amount">${this.formatAmount(Number(rowItem.cost || 0) * Number(rowReceipt.quantity ?? 1))}</td>
         </tr>`
@@ -1452,11 +1452,18 @@ export default {
             .main-table td { height: 35px; font-size: 9px; }
                         .sn { width: 6%; text-align: center; }
             .qty { width: 5%; text-align: center; }
+            .unit { width: 7%; text-align: center; }
             .article { width: 30%; }
             .property { width: 15%; text-align: center; }
             .model { width: 13%; text-align: center; }
             .date { width: 14%; text-align: center; }
             .amount { width: 17%; text-align: right; }
+            .ics-table .unit { width: 7%; text-align: center; }
+            .ics-table .article { width: 23%; }
+            .ics-table .property { width: 13%; }
+            .ics-table .model { width: 11%; }
+            .ics-table .date { width: 13%; }
+            .ics-table .amount { width: 12%; }
             .total-row td { height: 28px; font-weight: bold; border-top: 2px double #000; }
             .nothing-follows { text-align: center; font-weight: bold; font-size: 10px; padding: 5px 0 10px; }
             .total-label, .total-amount { color: #b22222; font-weight: bold; }
@@ -1512,17 +1519,17 @@ export default {
               <div class="fund-cluster"><strong>FUND CLUSTER:</strong> <span>${this.escapeHtml(details.fundCluster || 'TF-2')}</span></div>
               <div class="par-number"><strong>${receiptType} No.</strong> <span>${receiptNumber}</span></div>
             </div>
-            <table class="main-table">
+            <table class="main-table ${receipt.receipt_type === 'ICS' ? 'ics-table' : ''}">
               <thead>
                 <tr>
-                  <th class="sn">SN</th><th class="qty">Qty.</th><th class="article">Article and Description</th>
+                  <th class="sn">SN</th><th class="qty">Qty.</th>${receipt.receipt_type === 'ICS' ? '<th class="unit">Unit</th>' : ''}<th class="article">Article and Description</th>
                   <th class="property">Property Number</th><th class="model">Model Number</th>
                   <th class="date">Date Acquired</th><th class="amount">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 ${receiptRowsMarkup}
-                <tr class="total-row"><td colspan="6" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
+                <tr class="total-row"><td colspan="${receipt.receipt_type === 'ICS' ? 7 : 6}" class="total-label">Total</td><td class="total-amount">${amount}</td></tr>
               </tbody>
             </table>
             <div class="nothing-follows">NOTHING FOLLOWS</div>
