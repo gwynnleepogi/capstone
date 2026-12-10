@@ -5,7 +5,7 @@
         <div class="card h-100">
           <div class="card-body">
             <div class="text-muted small mb-1">Total Properties</div>
-            <div class="h3 mb-0">{{ records.length }}</div>
+            <div class="h3 mb-0">{{ totalProperties.toLocaleString() }}</div>
           </div>
         </div>
       </div>
@@ -13,7 +13,7 @@
         <div class="card h-100">
           <div class="card-body">
             <div class="text-muted small mb-1">For Inspection</div>
-            <div class="h3 mb-0">{{ records.filter(record => record.status === 'For Inspection').length }}</div>
+            <div class="h3 mb-0">{{ forInspection.toLocaleString() }}</div>
           </div>
         </div>
       </div>
@@ -21,7 +21,7 @@
         <div class="card h-100">
           <div class="card-body">
             <div class="text-muted small mb-1">Disposed</div>
-            <div class="h3 mb-0">{{ records.filter(record => record.status === 'Disposed').length }}</div>
+            <div class="h3 mb-0">{{ disposed.toLocaleString() }}</div>
           </div>
         </div>
       </div>
@@ -61,7 +61,25 @@
           <h6 class="mb-1">3. Inspection Records</h6>
           <div class="small text-muted">Review properties and update their inspection result and disposal decision.</div>
         </div>
-        <span class="badge bg-secondary">{{ records.length }} {{ records.length === 1 ? 'record' : 'records' }}</span>
+        <span class="badge bg-secondary">{{ total.toLocaleString() }} {{ total === 1 ? 'record' : 'records' }}</span>
+      </div>
+      <div class="card-body border-bottom">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-6">
+            <label class="form-label small mb-1">Search properties</label>
+            <input v-model.trim="searchInput" class="form-control form-control-sm" placeholder="Property No., article, or description" @keyup.enter="searchRecords">
+          </div>
+          <div class="col-auto">
+            <button class="btn btn-primary btn-sm" type="button" @click="searchRecords">Search</button>
+            <button class="btn btn-outline-secondary btn-sm ms-1" type="button" @click="clearSearch">Clear</button>
+          </div>
+          <div class="col-auto ms-md-auto">
+            <label class="form-label small mb-1">Rows per page</label>
+            <select v-model.number="pageSize" class="form-select form-select-sm" @change="changePageSize">
+              <option :value="25">25</option><option :value="50">50</option><option :value="100">100</option>
+            </select>
+          </div>
+        </div>
       </div>
       <div v-if="loading" class="card-body text-muted text-center py-4">Loading inspection records...</div>
       <div v-else class="table-responsive">
@@ -93,9 +111,17 @@
                 </button>
               </td>
             </tr>
-            <tr v-if="!records.length"><td colspan="8" class="text-center text-muted py-5">No properties in the inspection list.</td></tr>
+            <tr v-if="!records.length"><td colspan="8" class="text-center text-muted py-5">No matching inspection records found.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="!loading" class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <small class="text-muted">Showing {{ total ? ((page - 1) * pageSize + 1).toLocaleString() : 0 }}–{{ Math.min(page * pageSize, total).toLocaleString() }} of {{ total.toLocaleString() }} records</small>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-secondary btn-sm" type="button" :disabled="page <= 1" @click="goToPage(page - 1)">Previous</button>
+          <span class="small text-muted">Page {{ page }} of {{ totalPages }}</span>
+          <button class="btn btn-outline-secondary btn-sm" type="button" :disabled="page >= totalPages" @click="goToPage(page + 1)">Next</button>
+        </div>
       </div>
     </div>
 
@@ -167,6 +193,14 @@ export default {
   data() {
     return {
       records: [],
+      total: 0,
+      totalProperties: 0,
+      forInspection: 0,
+      disposed: 0,
+      page: 1,
+      pageSize: 25,
+      searchInput: '',
+      search: '',
       availableItems: [],
       selectedItemIds: [],
       showAddPropertiesModal: false,
@@ -183,24 +217,35 @@ export default {
   beforeUnmount() {
     window.removeEventListener('returns-updated', this.load)
   },
+  computed: {
+    totalPages() { return Math.max(1, Math.ceil(this.total / this.pageSize)) }
+  },
   methods: {
     async load() {
       this.loading = true
       try {
         const [recordsResponse, itemsResponse] = await Promise.all([
-          fetch('/api/property-inspections'),
+          fetch('/api/property-inspections?page=' + this.page + '&pageSize=' + this.pageSize + '&search=' + encodeURIComponent(this.search)),
           fetch('/api/property-inspections/available')
         ])
         const records = await recordsResponse.json()
         const items = await itemsResponse.json()
         if (!recordsResponse.ok) throw new Error(records.error || 'Unable to load inspection records.')
         if (!itemsResponse.ok) throw new Error(items.error || 'Unable to load available properties.')
-        this.records = records
+        this.records = records.records || []
+        this.total = records.total || 0
+        this.totalProperties = records.totalProperties || 0
+        this.forInspection = records.forInspection || 0
+        this.disposed = records.disposed || 0
         this.availableItems = items
       } catch (error) {
         window.dispatchEvent(new CustomEvent('show-toast', { detail: error.message }))
       } finally { this.loading = false }
     },
+    searchRecords() { this.search = this.searchInput; this.page = 1; this.load() },
+    clearSearch() { this.searchInput = ''; this.search = ''; this.page = 1; this.load() },
+    goToPage(page) { this.page = page; this.load() },
+    changePageSize() { this.page = 1; this.load() },
     classify(item) { return Number(item?.cost || 0) >= 50000 ? 'PPE' : 'Semi-Expendable' },
     money(value) { return Number(value || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' }) },
     async addProperties() {
