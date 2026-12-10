@@ -1433,13 +1433,13 @@ export default {
             .logo { width: 58px; height: 58px; object-fit: contain; }
             .header-text { line-height: 1.25; padding: 3px; text-align: center; }
             .header-text p { margin: 1px 0; }
-            .header h1 { margin: 1px 0; font-size: 14px; color: #000; font-weight: bold; }
-            .header h2 { margin: 1px 0; font-size: 10px; color: #000; font-weight: normal; }
-            .header p { margin: 1px 0; font-size: 10px; }
-            .appendix { align-self: start; justify-self: end; text-align: right; margin-top: 8px; font-size: 9px; font-weight: bold; white-space: nowrap; }
-            .receipt-title { text-align: center; color: #000; font-size: 14px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0; }
+            .header h1 { margin: 1px 0; font-size: 16px; color: #000; font-weight: bold; }
+            .header h2 { margin: 1px 0; font-size: 12px; color: #000; font-weight: normal; }
+            .header p { margin: 1px 0; font-size: 12px; }
+            .appendix { align-self: start; justify-self: end; text-align: right; margin-top: 8px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+            .receipt-title { text-align: center; color: #000; font-size: 16px; font-weight: bold; padding: 6px 0; margin: 0; border-bottom: 0; }
             .receipt-title span { color: #000; }
-            .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 10px; font-weight: normal; }
+            .receipt-info { display: grid; grid-template-columns: 1fr 1fr; align-items: end; margin: 8px 0 0; padding: 0 0 7px; border-bottom: 1.5px solid #000; font-size: 12px; font-weight: normal; }
             .fund-cluster, .par-number { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 28px; }
             .fund-cluster span, .par-number span { display: inline-block; flex: 1; padding: 2px 4px; font-weight: normal; min-width: 0; }
             .par-number { display: flex; justify-content: flex-end; align-items: center; gap: 8px; text-align: right; }
@@ -1448,8 +1448,8 @@ export default {
             .main-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0; }
             .main-table th, .main-table td { border: 0; padding: 4px; vertical-align: middle; overflow-wrap: anywhere; }
             .main-table th.sn, .main-table td.sn { border-right: 0; }
-            .main-table th { background: #fff; color: #000; text-align: center; font-size: 9px; font-weight: bold; border-bottom: 0.5px solid #000; }
-            .main-table td { height: 35px; font-size: 9px; }
+            .main-table th { background: #fff; color: #000; text-align: center; font-size: 11px; font-weight: bold; border-bottom: 0.5px solid #000; }
+            .main-table td { height: 35px; font-size: 11px; }
                         .sn { width: 6%; text-align: center; }
             .qty { width: 5%; text-align: center; }
             .unit { width: 7%; text-align: center; }
@@ -1465,7 +1465,7 @@ export default {
             .ics-table .date { width: 13%; }
             .ics-table .amount { width: 12%; }
             .total-row td { height: 28px; font-weight: bold; border-top: 2px double #000; }
-            .nothing-follows { text-align: center; font-weight: bold; font-size: 10px; padding: 5px 0 10px; }
+            .nothing-follows { text-align: center; font-weight: bold; font-size: 12px; padding: 5px 0 10px; }
             .total-label, .total-amount { color: #b22222; font-weight: bold; }
             .total-label { text-align: right; }
             .total-amount { text-align: right; background: #ffeb3b; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -1474,9 +1474,9 @@ export default {
             .lower-details p { margin: 0 0 7px; line-height: 1.25; }
             .lower-details strong { color: #000; }
             .print-footer { width: auto; margin: 0; padding: 0; }
-            .page-number { margin: 0 2px 5px; text-align: right; font-size: 8px; }
+            .page-number { margin: 0 2px 5px; text-align: right; font-size: 10px; }
             .signature { display: grid; grid-template-columns: 38% 38%; justify-content: space-between; gap: 12px; min-height: 78px; border-top: 1px solid #000; padding: 5px 0 0; }
-            .signature-box { display: flex; flex-direction: column; font-size: 9px; }
+            .signature-box { display: flex; flex-direction: column; font-size: 11px; }
             .signature-heading { font-weight: bold; }
             .signature-name { margin-top: 18px; text-align: center; font-weight: bold; }
             .receipt-signature-image { display: block; width: 100%; height: 28px; object-fit: contain; }
