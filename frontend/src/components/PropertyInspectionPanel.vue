@@ -27,45 +27,39 @@
       </div>
     </div>
 
-    <div class="row g-3">
-      <div class="col-lg-8">
-        <div class="card h-100">
-          <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-              <h6 class="mb-1">Add Existing Unserviceable Properties</h6>
-              <div class="small text-muted">Select existing unserviceable properties to include in the inspection list.</div>
-            </div>
-            <button class="btn btn-success" type="button" @click="showAddPropertiesModal = true">
-              <i class="bi bi-plus-lg me-1"></i> Add Properties
-            </button>
-          </div>
-        </div>
+    <div class="card">
+      <div class="card-header bg-white">
+        <h6 class="mb-1">1. Add Existing Unserviceable Properties</h6>
+        <div class="small text-muted">Select existing unserviceable properties to include in the inspection list.</div>
       </div>
-      <div class="col-lg-4">
-        <div class="card h-100">
-          <div class="card-header bg-white">
-            <h6 class="mb-0">Export Reports</h6>
-          </div>
-          <div class="card-body">
-            <p class="small text-muted">Download the consolidated inspection and disposal reports.</p>
-            <div class="d-grid gap-2">
-              <button class="btn btn-outline-primary" type="button" @click="downloadExcel('PPE')">
-                <i class="bi bi-file-earmark-excel me-1"></i> Download PPE Excel
-              </button>
-              <button class="btn btn-outline-primary" type="button" @click="downloadExcel('Semi-Expendable')">
-                <i class="bi bi-file-earmark-excel me-1"></i> Download Semi-Expendable Excel
-              </button>
-            </div>
-          </div>
-        </div>
+      <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="small text-muted">Only returned unserviceable inventory records can be added.</span>
+        <button class="btn btn-success btn-sm" type="button" @click="showAddPropertiesModal = true">
+          <i class="bi bi-plus-lg me-1"></i> Add Properties
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-white">
+        <h6 class="mb-1">2. Export Reports</h6>
+        <div class="small text-muted">Download the consolidated inspection and disposal reports.</div>
+      </div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('PPE')">
+          <i class="bi bi-file-earmark-excel me-1"></i> Download PPE Excel
+        </button>
+        <button class="btn btn-outline-primary btn-sm" type="button" @click="downloadExcel('Semi-Expendable')">
+          <i class="bi bi-file-earmark-excel me-1"></i> Download Semi-Expendable Excel
+        </button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
-          <h6 class="mb-1">Inspection Records</h6>
-          <div class="small text-muted">Manage the inspection result and disposal decision for each property.</div>
+          <h6 class="mb-1">3. Inspection Records</h6>
+          <div class="small text-muted">Review properties and update their inspection result and disposal decision.</div>
         </div>
         <span class="badge bg-secondary">{{ records.length }} {{ records.length === 1 ? 'record' : 'records' }}</span>
       </div>
@@ -95,7 +89,7 @@
               <td><span class="badge" :class="record.status === 'Disposed' ? 'bg-success' : record.status === 'For Disposal' ? 'bg-warning text-dark' : 'bg-secondary'">{{ record.status }}</span></td>
               <td class="text-end">
                 <button class="btn btn-sm btn-outline-primary text-nowrap" type="button" @click="edit(record)">
-                  <i class="bi bi-pencil-square me-1"></i> Inspect / Update
+                  <i class="bi bi-pencil-square me-1"></i> Update
                 </button>
               </td>
             </tr>
