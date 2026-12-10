@@ -47,7 +47,8 @@
               <col class="receipt-col-number">
               <col class="receipt-col-type">
               <col class="receipt-col-transaction">
-              <col class="receipt-col-item">
+              <col class="receipt-col-article">
+              <col class="receipt-col-description">
               <col class="receipt-col-issued">
               <col class="receipt-col-date">
               <col class="receipt-col-status">
@@ -62,8 +63,11 @@
                   <span class="sort-header-content">Type <i :class="receiptSortIcon('receipt_type')"></i></span>
                 </th>
                 <th>Transaction Type</th>
-                <th class="sortable" @click="sortReceiptsBy('item')">
-                  <span class="sort-header-content">Item <i :class="receiptSortIcon('item')"></i></span>
+                <th class="sortable" @click="sortReceiptsBy('article')">
+                  <span class="sort-header-content">Article <i :class="receiptSortIcon('article')"></i></span>
+                </th>
+                <th class="sortable" @click="sortReceiptsBy('description')">
+                  <span class="sort-header-content">Description <i :class="receiptSortIcon('description')"></i></span>
                 </th>
                 <th class="sortable" @click="sortReceiptsBy('issued_to')">
                   <span class="sort-header-content">Issued To <i :class="receiptSortIcon('issued_to')"></i></span>
@@ -84,6 +88,7 @@
                   <span class="badge bg-secondary">{{ receipt.receipt_type || '-' }}</span>
                 </td>
                 <td><span class="badge bg-success">{{ receipt.transaction_type || 'Acquisition' }}</span></td>
+                <td>{{ receipt.batchItemArticles || getReceiptItem(receipt).article || '-' }}</td>
                 <td>{{ receipt.batchItemDescriptions || getReceiptItem(receipt).description || '-' }}</td>
                 <td>{{ getIssuedToName(receipt) }}</td>
                 <td>{{ receipt.date_issued || '-' }}</td>
@@ -99,7 +104,7 @@
                 </td>
               </tr>
               <tr v-if="filteredReceipts.length === 0">
-                <td colspan="8" class="text-center text-muted py-4">
+                <td colspan="9" class="text-center text-muted py-4">
                   {{ receipts.length ? 'No receipts match your search or filters.' : 'No receipts found.' }}
                 </td>
               </tr>
@@ -674,6 +679,7 @@ export default {
         return {
           ...group,
           status: statuses.length === 1 ? statuses[0] : 'Mixed',
+          batchItemArticles: group.batchItems.map(row => this.getReceiptItem(row).article || '-').join('; '),
           batchItemDescriptions: group.batchItems.map(row => this.getReceiptItem(row).description || '-').join('; ')
         }
       })
@@ -688,6 +694,7 @@ export default {
           const matchesSearch = !search || [
             receipt.receipt_number,
             receipt.receipt_type,
+            receipt.batchItemArticles,
             receipt.batchItemDescriptions,
             this.getIssuedToName(receipt),
             receipt.date_issued,
@@ -1878,7 +1885,8 @@ export default {
 .receipt-list-table .receipt-col-number { width: 17%; }
 .receipt-list-table .receipt-col-type { width: 7%; }
 .receipt-list-table .receipt-col-transaction { width: 13%; }
-.receipt-list-table .receipt-col-item { width: 18%; }
+.receipt-list-table .receipt-col-article { width: 10%; }
+.receipt-list-table .receipt-col-description { width: 18%; }
 .receipt-list-table .receipt-col-issued { width: 14%; }
 .receipt-list-table .receipt-col-date { width: 11%; }
 .receipt-list-table .receipt-col-status { width: 11%; }
