@@ -10,15 +10,6 @@
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <button
           type="button"
-          class="btn btn-outline-primary d-flex align-items-center gap-2"
-          @click="openPropertyInspectionModal"
-        >
-          <i class="bi bi-clipboard-check me-1"></i>
-          Property Inspection and Disposal
-        </button>
-
-        <button
-          type="button"
           class="btn btn-outline-success d-flex align-items-center gap-2"
           @click="openReturnRequestsModal"
         >
@@ -33,29 +24,7 @@
       </div>
     </div>
 
-    <!-- Property Inspection and Disposal Modal -->
-    <div
-      class="modal fade"
-      id="propertyInspectionModal"
-      tabindex="-1"
-      aria-labelledby="propertyInspectionModalLabel"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable property-inspection-modal-dialog" style="width: 98vw !important; max-width: 98vw !important; min-width: 98vw; margin: 1rem auto !important;">
-        <div class="modal-content">
-          <div class="modal-header">
-            <div>
-              <h5 id="propertyInspectionModalLabel" class="modal-title">Property Inspection and Disposal</h5>
-              <p class="text-muted small mb-0">Inspect returned unserviceable properties and record the approved disposal method.</p>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <PropertyInspectionPanel />
-          </div>
-        </div>
-      </div>
-    </div>
+    <PropertyInspectionPanel />
 
     <!-- Return Requests Modal -->
     <div
