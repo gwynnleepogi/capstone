@@ -53,19 +53,63 @@ router.get('/', async (req, res) => {
 router.get('/:id/history', async (req, res) => {
   try {
     const itemId = req.params.id
-    const [receiptResult, transferResult, returnResult, requestResult] = await Promise.all([
-      supabase.from('property_receipts').select('*').eq('item_id', itemId),
-      supabase.from('item_transfers').select('*').eq('item_id', itemId),
-      supabase.from('item_returns').select('*').eq('item_id', itemId),
-      supabase.from('return_requests').select('*').eq('item_id', itemId)
+    const { data: receipts, error: receiptError } = await supabase
+      .from('property_receipts')
+      .select('*')
+      .eq('item_id', itemId)
+
+    if (receiptError) {
+      return res.status(500).json({ error: receiptError.message })
+    }
+
+    const receiptRows = receipts || []
+    const receiptIds = receiptRows.map(row => row.id).filter(Boolean)
+
+    // Some older return and transfer records are linked through the receipt
+    // instead of storing item_id. Check both relationships so history is complete.
+    async function loadLinkedHistory(table) {
+      const directResult = await supabase
+        .from(table)
+        .select('*')
+        .eq('item_id', itemId)
+
+      if (directResult.error) {
+        return { data: null, error: directResult.error }
+      }
+
+      let linkedRows = []
+      if (receiptIds.length) {
+        const linkedResult = await supabase
+          .from(table)
+          .select('*')
+          .in('property_receipt_id', receiptIds)
+
+        if (linkedResult.error) {
+          return { data: null, error: linkedResult.error }
+        }
+
+        linkedRows = linkedResult.data || []
+      }
+
+      const rowsById = new Map()
+      for (const row of [...(directResult.data || []), ...linkedRows]) {
+        rowsById.set(String(row.id), row)
+      }
+
+      return { data: [...rowsById.values()], error: null }
+    }
+
+    const [transferResult, returnResult, requestResult] = await Promise.all([
+      loadLinkedHistory('item_transfers'),
+      loadLinkedHistory('item_returns'),
+      loadLinkedHistory('return_requests')
     ])
 
-    const lookupError = receiptResult.error || transferResult.error || returnResult.error || requestResult.error
+    const lookupError = transferResult.error || returnResult.error || requestResult.error
     if (lookupError) {
       return res.status(500).json({ error: lookupError.message })
     }
 
-    const receipts = receiptResult.data || []
     const transfers = transferResult.data || []
     const returns = returnResult.data || []
     const returnRequests = requestResult.data || []
@@ -88,7 +132,7 @@ router.get('/:id/history', async (req, res) => {
     }
 
     const history = [
-      ...receipts.map(row => ({
+      ...receiptRows.map(row => ({
         id: 'receipt-' + row.id,
         type: row.transaction_type || 'Acquisition / Issuance',
         date: row.date_issued || row.created_at,
