@@ -10,6 +10,15 @@
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <button
           type="button"
+          class="btn btn-outline-primary d-flex align-items-center gap-2"
+          @click="showInspectionPanel = true"
+        >
+          <i class="bi bi-clipboard-check me-1"></i>
+          Property Inspection and Disposal
+        </button>
+
+        <button
+          type="button"
           class="btn btn-outline-success d-flex align-items-center gap-2"
           @click="openReturnRequestsModal"
         >
@@ -24,8 +33,16 @@
       </div>
     </div>
 
-    <PropertyInspectionPanel />
+    <div v-if="showInspectionPanel">
+      <div class="mb-3">
+        <button class="btn btn-outline-secondary btn-sm" type="button" @click="showInspectionPanel = false">
+          <i class="bi bi-arrow-left me-1"></i> Back to Returns
+        </button>
+      </div>
+      <PropertyInspectionPanel />
+    </div>
 
+    <div v-else>
     <!-- Return Requests Modal -->
     <div
       class="modal fade"
@@ -762,6 +779,8 @@
       </div>
     </div>
   </div>
+    </div>
+
 </template>
 
 <script>
@@ -781,6 +800,7 @@ export default {
 
   data() {
     return {
+      showInspectionPanel: false,
       returns: [],
       receipts: [],
       receiptSearch: '',
