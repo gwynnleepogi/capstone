@@ -1671,11 +1671,16 @@ export default {
         const returns =
           results.find(result => result.type === 'returns')?.data || [];
 
+        // Keep receipt and return records available before building the
+        // acquisition rows. Older properties may not have acquisition_date
+        // saved, so their earliest linked receipt date is used as a fallback.
+        this.rawReceipts = receipts;
+        this.rawReturns = returns;
+
         // ACQUISITIONS:
-        // Use the actual acquisition_date.
-        // Do not substitute created_at for the acquisition date.
-        // Acquisition is always tied to the original property acquisition date.
-        // A transfer must never create another acquisition row.
+        // Use the saved acquisition_date whenever it exists. For older records
+        // where it is blank, use the earliest linked receipt date. A transfer
+        // must never create another acquisition row.
         const itemMovements = items
           .filter(item => this.getAcquisitionDate(item))
           .map(item => ({
@@ -1732,8 +1737,6 @@ export default {
         // Only the latest active receipt for each individual item belongs
         // in the issued report. Older receipt records remain in the database
         // for history, but must not create repeated rows for the same property.
-        this.rawReceipts = receipts;
-        this.rawReturns = returns;
         this.inventoryItems = items.slice().sort((a, b) =>
           String(a.property_number || '').localeCompare(String(b.property_number || ''), undefined, {
             numeric: true,
@@ -1754,12 +1757,23 @@ export default {
     },
 
     getAcquisitionDate(item) {
-      const value =
-        item.acquisition_date ||
-        item.acquisitionDate ||
-        '';
+      const savedValue = item.acquisition_date || item.acquisitionDate || '';
+      if (savedValue) {
+        return String(savedValue).substring(0, 10);
+      }
 
-      return value ? String(value).substring(0, 10) : '';
+      // Legacy properties may have a receipt but no acquisition_date.
+      // Use the earliest linked receipt date as the original acquisition date.
+      const itemId = String(item.id || item.item_id || '');
+      if (!itemId) return '';
+
+      const receiptDates = (this.rawReceipts || [])
+        .filter(receipt => String(receipt.item_id || '') === itemId)
+        .map(receipt => this.getIssuanceDate(receipt))
+        .filter(Boolean)
+        .sort();
+
+      return receiptDates.length ? receiptDates[0] : '';
     },
 
     getIssuanceDate(receipt) {
@@ -1767,6 +1781,7 @@ export default {
         receipt.date_issued ||
         receipt.dateIssued ||
         receipt.receipt_date ||
+        receipt.created_at ||
         '';
 
       return value ? String(value).substring(0, 10) : '';
