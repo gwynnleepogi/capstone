@@ -63,7 +63,7 @@ router.get('/', async (req, res) => {
       .select(`
         *,
         items (
-          id, property_number, description, model_number, serial_number,
+          id, property_number, article, description, model_number, serial_number,
           cost, acquisition_date, quantity, condition, status,
           accountable_employee, responsibility_center, fund_cluster, unit
         ),
@@ -92,7 +92,7 @@ router.get('/:id', async (req, res) => {
       .select(`
         *,
         items (
-          id, property_number, description, model_number, serial_number,
+          id, property_number, article, description, model_number, serial_number,
           cost, acquisition_date, quantity, condition, status,
           accountable_employee, responsibility_center, fund_cluster, unit
         ),
