@@ -1995,42 +1995,43 @@ export default {
   font-weight: 600;
 }
 
-/* Keep the description readable without forcing the whole table wider. */
+/* Keep every column inside the table and leave enough room for the status. */
 .table-container th:nth-child(1),
-.table-container td:nth-child(1) { width: 15%; }
+.table-container td:nth-child(1) { width: 14%; }
 
 .table-container th:nth-child(2),
-.table-container td:nth-child(2) { width: 12%; }
+.table-container td:nth-child(2) { width: 10%; }
 
 .table-container th:nth-child(3),
 .table-container td:nth-child(3) {
-  width: 25%;
+  width: 23%;
   overflow-wrap: break-word;
   word-break: normal;
 }
 
 .table-container th:nth-child(4),
-.table-container td:nth-child(4) { width: 16%; }
+.table-container td:nth-child(4) { width: 15%; }
 
 .table-container th:nth-child(5),
 .table-container td:nth-child(5) {
-  width: 10%;
+  width: 9%;
   white-space: nowrap !important;
   text-align: right;
 }
 
 .table-container th:nth-child(6),
 .table-container td:nth-child(6) {
-  width: 12%;
-  white-space: nowrap !important;
-  overflow-wrap: normal;
+  width: 11%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 
 .table-container th:nth-child(7),
 .table-container td:nth-child(7) {
-  width: 10%;
-  white-space: nowrap !important;
-  overflow-wrap: normal;
+  width: 18%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .movement-cell,
