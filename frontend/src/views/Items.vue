@@ -2207,9 +2207,11 @@ export default {
         }
 
         if (!response.ok) {
-          throw new Error(
-            data.error || 'Failed to delete property. Please try again.',
-          )
+          const message = data.error || 'Failed to delete property. Please try again.'
+          const details = data.details ? ' Database details: ' + data.details : ''
+          const code = data.code ? ' (Code: ' + data.code + ')' : ''
+
+          throw new Error(message + details + code)
         }
 
         this.items = this.items.filter(
