@@ -481,7 +481,7 @@
               <dt class="col-sm-4">Issued To</dt><dd class="col-sm-8">{{ getIssuedToName(selectedDetailsReceipt) }}</dd>
               <dt class="col-sm-4">Date Issued</dt><dd class="col-sm-8">{{ selectedDetailsReceipt.date_issued || '-' }}</dd>
               <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ selectedDetailsReceipt.status || '-' }}</dd>
-              <dt class="col-sm-4">Remarks</dt><dd class="col-sm-8 text-break" style="white-space: pre-wrap;">{{ getReceiptRemarks(selectedDetailsReceipt) }}</dd>
+              <dt class="col-sm-4">Remarks</dt><dd class="col-sm-8 text-break" style="white-space: pre-wrap;">{{ getReceiptRemarks(selectedDetailsReceipt, '') }}</dd>
             </dl>
           </div>
           <div class="modal-footer">
@@ -1176,7 +1176,7 @@ export default {
       const values = [receipt.remarks, receipt.purpose]
 
       for (const value of values) {
-        if (value !== null && value !== undefined && String(value).trim() !== '') {
+        if (value !== null && value !== undefined && String(value).trim() !== '' && String(value).trim() !== '-') {
           return String(value).trim()
         }
       }
