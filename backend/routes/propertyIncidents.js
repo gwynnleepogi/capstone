@@ -48,8 +48,10 @@ router.post('/', async (req, res) => {
     if (!receipt) return res.status(409).json({ error: 'Only properties with an active Issued receipt can be reported. This property has no active issued receipt.' })
     if (!isAdmin && String(receipt.issued_to) !== String(req.profile.id)) return res.status(403).json({ error: 'This property is not currently assigned to your account.' })
 
+    // Only a pending report blocks another submission. Approved reports remain as
+    // history, but a recovered property can be reported again if a new incident occurs.
     const { data: duplicate, error: duplicateError } = await supabase.from('property_incident_reports').select('id')
-      .eq('item_id', item_id).in('report_status', ['Pending', 'Approved']).maybeSingle()
+      .eq('item_id', item_id).eq('report_status', 'Pending').maybeSingle()
     if (duplicateError) return res.status(500).json({ error: duplicateError.message })
     if (duplicate) return res.status(409).json({ error: 'An active incident report already exists for this property.' })
 
