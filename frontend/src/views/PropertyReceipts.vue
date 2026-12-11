@@ -1640,7 +1640,7 @@ export default {
           <td class="center">${isAvailable ? '✓' : ''}</td>
           <td class="center">${isAvailable ? '' : '✓'}</td>
           <td class="center">${escape(issued)}</td>
-          <td>${escape(rowReceipt.remarks)}</td>
+          <td>${this.escapeHtml(this.getReceiptRemarks(rowReceipt, this.getReceiptRemarks(receipt, '')) || '')}</td>
         </tr>`
       }).join('')
       
