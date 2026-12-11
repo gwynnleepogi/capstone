@@ -2378,24 +2378,30 @@ h1 {
   white-space: normal;
 }
 
-.property-table th:nth-child(1) { width: 95px; }
-.property-table th:nth-child(2) { width: 110px; }
-.property-table th:nth-child(3) { width: 100px; }
-.property-table th:nth-child(4) { width: 150px; }
-.property-table th:nth-child(5) { width: 155px; }
-.property-table th:nth-child(6) { width: 105px; }
-.property-table th:nth-child(7) { width: 135px; }
-.property-table th:nth-child(8) { width: 110px; }
-.property-table th:nth-child(9) { width: 90px; }
+.property-table th:nth-child(1) { width: 8%; }
+.property-table th:nth-child(2) { width: 10%; }
+.property-table th:nth-child(3) { width: 8%; }
+.property-table th:nth-child(4) { width: 12%; }
+.property-table th:nth-child(5) { width: 13%; }
+.property-table th:nth-child(6) { width: 8%; }
+.property-table th:nth-child(7) { width: 14%; }
+.property-table th:nth-child(8) { width: 9%; }
+.property-table th:nth-child(9) { width: 8%; }
 
 .property-table .cost-column {
   min-width: 0;
 }
 
-.property-table .actions-column {
-  width: 110px !important;
-  min-width: 110px !important;
+.property-table .actions-column,
+.property-table th:nth-child(10) {
+  width: 10% !important;
+  min-width: 0 !important;
   white-space: nowrap !important;
+}
+
+.property-table tbody td:last-child {
+  white-space: nowrap;
+  text-align: center;
 }
 
 .property-table-wrap {
