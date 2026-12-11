@@ -32,7 +32,26 @@ router.get('/', async (req, res) => {
     })
   }
 
-  res.json(data)
+  const itemIds = [...new Set((data || []).map(log => log.item_id).filter(Boolean))]
+  let itemsById = {}
+
+  if (itemIds.length) {
+    const { data: items, error: itemError } = await supabase
+      .from('items')
+      .select('id, property_number, description')
+      .in('id', itemIds)
+
+    if (itemError) {
+      return res.status(500).json({ error: itemError.message })
+    }
+
+    itemsById = Object.fromEntries((items || []).map(item => [item.id, item]))
+  }
+
+  res.json((data || []).map(log => ({
+    ...log,
+    item: itemsById[log.item_id] || null
+  })))
 })
 
 // DELETE AUDIT LOG (Administrator only)
