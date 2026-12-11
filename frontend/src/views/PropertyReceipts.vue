@@ -1127,14 +1127,15 @@ export default {
           body.transaction_type = 'Acquisition'
           if (!this.form.item_ids.length) throw new Error('Please select at least one property')
           body.item_ids = this.form.item_ids
-          const response = await fetch(url, {
-            method: method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-          })
-          const data = await response.json()
-          if (!response.ok) throw new Error(data.error || 'Failed to save receipt')
         }
+
+        const response = await fetch(url, {
+          method: method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Failed to save receipt')
 
         window.dispatchEvent(new Event('receipts-updated'))
         const modal = Modal.getOrCreateInstance(document.getElementById('receiptModal'))
