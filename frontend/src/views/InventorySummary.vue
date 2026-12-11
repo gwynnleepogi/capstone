@@ -1495,7 +1495,7 @@ export default {
           <td>${e(item.article)}</td>
           <td>${e(item.description + (item.specs ? ' / ' + item.specs : ''))}</td>
           <td class="center">${e(item.unit)}</td>
-          <td class="number">${e(item.quantity)}</td>
+          <td class="number">${e(Number(item.quantity || 0).toFixed(0))}</td>
           <td class="number">${this.formatMoney(item.unitCost)}</td>
           <td class="number">${this.formatMoney(amountOf(item))}</td>
           <td>${e(item.name || item.person)}</td>
